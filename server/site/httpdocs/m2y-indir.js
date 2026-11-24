@@ -23,13 +23,14 @@
 
   // Seçenek: dosya (ayar.js anahtarı) ya da baglanti (mağaza). Dosyası yayında olmayan seçenek gösterilmez.
   var SISTEMLER = [
-    { id: 'win', ad: 'Windows', ikon: 'desktop_windows', ozet: 'Hızlı Destek, kalıcı kurulum, Microsoft Store ve MSI paketi', secenekler: [
-        { ad: 'Hızlı Destek', etiket: 'Kurulum gerektirmez', kim: 'Destek alacaklar için. Kurulum gerektirmez; indirip açmanız yeterli.', dosya: 'windows_qs' },
+    // Store ilk sırada: exe/msi imzasız olduğu için Akıllı Uygulama Denetimi açık bilgisayarlarda (0xc0e90002) yalnız Store sürümü açılır.
+    { id: 'win', ad: 'Windows', ikon: 'desktop_windows', ozet: 'Microsoft Store (önerilen), Hızlı Destek, kalıcı kurulum ve MSI paketi', secenekler: [
+        { ad: 'Microsoft Store', etiket: 'Hızlı Destek · Microsoft imzalı', kim: 'Destek alacaklar için. Microsoft Store’dan kurulur; güvenlik uyarısı ya da engel çıkmaz.', baglanti: 'https://apps.microsoft.com/detail/9MZ8NFJ4QVM9', ikon: 'storefront' },
+        { ad: 'Hızlı Destek (.exe)', kim: 'Store kullanamıyorsanız. Kurulum gerektirmez; indirip açmanız yeterli.', dosya: 'windows_qs' },
         { ad: 'Kalıcı kurulum', kim: 'Sürekli kullandığınız bilgisayar için. Kurulur ve bilgisayar açıldığında hazır olur.', dosya: 'windows_install' },
-        { ad: 'Microsoft Store', kim: 'Hızlı Destek’in mağaza sürümü. Uyarı çıkmadan kurulur.', baglanti: 'https://apps.microsoft.com/detail/9MZ8NFJ4QVM9', ikon: 'storefront' },
         { ad: 'MSI paketi', kim: 'Kurumsal dağıtım için (BT yöneticileri).', dosya: 'windows_msi' }
       ],
-      not: 'Windows “PC’nizi korudu” uyarısı verirse: Ek bilgi → Yine de çalıştır. Kalıcı kurulum yönetici onayı ister.',
+      not: 'İndirdiğiniz dosyada “Bozuk Görüntü” ya da 0xc0e90002 hatası alırsanız Microsoft Store sürümünü kurun. “PC’nizi korudu” uyarısı çıkarsa: Ek bilgi → Yine de çalıştır. Kalıcı kurulum yönetici onayı ister.',
       komutlar: [
         ['PowerShell ile Hızlı Destek’i aç', "$env:M2Y_HIZLI='1'; irm " + SITE + '/win-kur.ps1 | iex'],
         ['PowerShell ile kalıcı kurulum', 'irm ' + SITE + '/win-kur.ps1 | iex']

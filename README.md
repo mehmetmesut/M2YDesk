@@ -12,6 +12,8 @@ Sürüm: **M2YDesk 1.0.0** (taban: RustDesk 1.4.9, `6c57829`, tek commit olarak 
 
 Lisans: AGPL-3.0 (üst kaynakla aynı; dağıtılan istemcilerin kaynağı bu depodur).
 
+**Code signing policy:** [`docs/CODE_SIGNING_POLICY.md`](docs/CODE_SIGNING_POLICY.md) (imzalama durumu, roller, gizlilik).
+
 ## Derleme (GitHub Actions)
 
 Yerel derleme gerekmez; `Actions → M2YDesk build → Run workflow` ile tetiklenir (`.github/workflows/m2y-build.yml`).
