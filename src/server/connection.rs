@@ -2546,46 +2546,74 @@ impl Connection {
             if self.authorized {
                 return true;
             }
-            // M2YDesk: belirteç GÖNDERMEYEN istemciler (iOS'taki resmî RustDesk; kullanıcı kararı 06.10.2026)
-            // yalnızca standart parola denetiminden (hatalı deneme sınırı dahil) geçer ve ayrıca günlüğe yazılır.
-            // Belirteç gönderen istemcide belirteç ZORUNLU geçerli olmalıdır (geçersiz belirteç parolaya düşmez).
-            if hbb_common::m2y::require_auth() && lr.m2y_auth.is_empty() {
-                log::warn!(
-                    "M2YDesk: yetki belirteci yok, yalnız parola denetimi uygulanacak (ip={}, id={}, platform={})",
-                    self.ip,
-                    lr.my_id,
-                    lr.my_platform
-                );
-            }
-            // M2YDesk: belirteç varsa yalnızca yetkili hesaplar (imzalı, hedefe bağlı belirteç); parola denetiminden önce.
-            // Geçerli belirteç = yetkili danışman (API yalnız sistem sahibine verir): parola SORULMAZ
-            // (kullanıcı kararı 06.10.2026). Parola yalnız belirteçsiz bağlantılarda (danışanlar arası, iOS) geçerlidir.
+            // M2YDesk: gelen bağlantı yetki denetimi (karar 28.12.2026).
+            // - Geçerli danışman belirteci: parolasız kabul (2FA açıksa yine sorulur).
+            // - Geçerli onaylı kullanıcı belirteci ("o1."): standart parola denetimine geçer.
+            // - Belirteç yok ya da geçersiz: arayan cihaz sunucuda danışman cihazı olarak
+            //   kayıtlıysa (ör. iOS resmî RustDesk) parola denetimine geçer; değilse bağlantı
+            //   AUTH_REJECTED ile reddedilir (hata sayacı artırılmaz).
             let mut m2y_danisman = false;
-            if hbb_common::m2y::require_auth() && !lr.m2y_auth.is_empty() {
-                let (failure, res) = self.check_failure(0).await;
-                if !res {
-                    return true;
-                }
-                match hbb_common::m2y::verify_m2y_auth_now(&lr.m2y_auth, &Config::get_id()) {
-                    Ok(email) => {
-                        log::info!(
-                            "M2YDesk: yetki belirteci geçerli, danışman parolasız kabul: {} (ip={})",
-                            hbb_common::m2y::mask_email(&email),
-                            self.ip
-                        );
-                        self.update_failure_with_scope(failure, true, 0, FailureScope::Default);
-                        m2y_danisman = true;
+            if hbb_common::m2y::require_auth() {
+                let mut m2y_belirtec_ok = false;
+                if lr.m2y_auth.is_empty() {
+                    log::warn!(
+                        "M2YDesk: yetki belirteci yok (ip={}, id={}, platform={})",
+                        self.ip,
+                        lr.my_id,
+                        lr.my_platform
+                    );
+                } else {
+                    let (failure, res) = self.check_failure(0).await;
+                    if !res {
+                        return true;
                     }
-                    Err(reason) => {
-                        // Geçersiz belirteç parola yoluna düşer (09.10.2026): reddetmek güvenlik
-                        // katmaz (belirteçsiz istek zaten parola yoluna gider), ama saati kayık ya
-                        // da eski anahtarlı hedefte danışmanı kilitlerdi. Hata sayacına eklenmez.
+                    match hbb_common::m2y::verify_m2y_token_now(&lr.m2y_auth, &Config::get_id()) {
+                        Ok((hbb_common::m2y::M2yRol::Danisman, email)) => {
+                            log::info!(
+                                "M2YDesk: yetki belirteci geçerli, danışman parolasız kabul: {} (ip={})",
+                                hbb_common::m2y::mask_email(&email),
+                                self.ip
+                            );
+                            self.update_failure_with_scope(failure, true, 0, FailureScope::Default);
+                            m2y_danisman = true;
+                            m2y_belirtec_ok = true;
+                        }
+                        Ok((hbb_common::m2y::M2yRol::Onayli, email)) => {
+                            log::info!(
+                                "M2YDesk: onaylı kullanıcı belirteci geçerli, parola denetimine geçiliyor: {} (ip={})",
+                                hbb_common::m2y::mask_email(&email),
+                                self.ip
+                            );
+                            m2y_belirtec_ok = true;
+                        }
+                        Err(reason) => {
+                            log::warn!(
+                                "M2YDesk: yetki belirteci reddedildi ({}) (ip={}, id={})",
+                                reason,
+                                self.ip,
+                                lr.my_id
+                            );
+                        }
+                    }
+                }
+                if !m2y_belirtec_ok {
+                    if m2y_cihaz_danismanin_mi(&lr.my_id).await {
                         log::warn!(
-                            "M2YDesk: yetki belirteci reddedildi ({}), parola yoluna geçildi (ip={}, id={})",
-                            reason,
+                            "M2YDesk: danışman cihazından belirteçsiz bağlantı, parola denetimine geçiliyor (ip={}, id={}, platform={})",
                             self.ip,
-                            lr.my_id
+                            lr.my_id,
+                            lr.my_platform
                         );
+                    } else {
+                        log::warn!(
+                            "M2YDesk: yetkisiz bağlantı reddedildi (ip={}, id={}, platform={})",
+                            self.ip,
+                            lr.my_id,
+                            lr.my_platform
+                        );
+                        self.send_login_error(hbb_common::m2y::AUTH_REJECTED).await;
+                        sleep(1.).await;
+                        return false;
                     }
                 }
             }
@@ -6745,6 +6773,78 @@ mod raii {
                 id,
                 control_permissions: control_permissions.clone(),
             }
+        }
+    }
+}
+
+/// M2YDesk: arayan cihazın sunucuda danışman cihazı olarak kayıtlı olup olmadığını sorgular.
+/// Yalnızca doğrulayan TLS kullanılır (5 sn zaman aşımı); hata/zaman aşımında güvenli varsayılan `false`.
+async fn m2y_cihaz_danismanin_mi(peer_id: &str) -> bool {
+    if !hbb_common::m2y::cihaz_kimligi_gecerli(peer_id) {
+        return false;
+    }
+    let api = crate::get_api_server(
+        Config::get_option("api-server"),
+        Config::get_option("custom-rendezvous-server"),
+    );
+    if api.is_empty() {
+        return false;
+    }
+    let url = format!("{api}/api/m2y/cihaz-danisman?id={peer_id}");
+    let fetch = async {
+        for tls in [
+            hbb_common::tls::TlsType::Rustls,
+            hbb_common::tls::TlsType::NativeTls,
+        ] {
+            let resp = crate::hbbs_http::create_http_client_async(tls, false)
+                .get(&url)
+                .send()
+                .await;
+            let resp = match resp {
+                Ok(resp) => resp,
+                Err(e) => {
+                    log::warn!(
+                        "M2YDesk: danışman cihaz sorgusu sunucusuna ulaşılamadı ({:?}): {}",
+                        tls,
+                        e
+                    );
+                    continue;
+                }
+            };
+            let status = resp.status();
+            if !status.is_success() {
+                log::warn!("M2YDesk: danışman cihaz sorgusu başarısız: HTTP {}", status);
+                return false;
+            }
+            return match resp.text().await {
+                Ok(text) => match serde_json::from_str::<serde_json::Value>(&text) {
+                    Ok(v) => match v.get("danisman").and_then(|b| b.as_bool()) {
+                        Some(danisman) => danisman,
+                        None => {
+                            log::warn!(
+                                "M2YDesk: danışman cihaz yanıtında 'danisman' alanı geçersiz"
+                            );
+                            false
+                        }
+                    },
+                    Err(e) => {
+                        log::warn!("M2YDesk: danışman cihaz yanıtı ayrıştırılamadı: {}", e);
+                        false
+                    }
+                },
+                Err(e) => {
+                    log::warn!("M2YDesk: danışman cihaz yanıtı okunamadı: {}", e);
+                    false
+                }
+            };
+        }
+        false
+    };
+    match hbb_common::tokio::time::timeout(std::time::Duration::from_secs(5), fetch).await {
+        Ok(danisman) => danisman,
+        Err(_) => {
+            log::warn!("M2YDesk: danışman cihaz sorgusu zaman aşımına uğradı");
+            false
         }
     }
 }

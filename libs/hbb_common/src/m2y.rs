@@ -383,19 +383,26 @@ mod tests {
 }
 
 // ---- Yetkili hesap belirteci (m2y_auth) ----
-// Biçim m2y-api `service/m2y_yetki.go` ile birebir aynıdır:
-//   belirteç = base64url(yük) + "." + base64url(imza)   (dolgusuz base64url)
-//   yük      = {"e": e-posta, "h": hedef cihaz ID'si, "x": son geçerlilik (Unix sn), "n": rastgele}
+// Biçim m2y-api `service/m2y_yetki.go` ile birebir aynıdır (her ikisi dolgusuz base64url, aynı açık anahtarlar):
+// 1) Danışman belirteci:
+//   belirteç = base64url(yük) + "." + base64url(imza)
+//   yük      = {"e": e-posta, "h": hedef cihaz ID'si, "x": son geçerlilik (Unix sn), "n": rastgele} ("r" yok/boş)
 //   imza     = Ed25519(özel anahtar, yük JSON baytları) → 1. parçanın ÇÖZÜLMÜŞ baytları doğrulanır.
+// 2) Onaylı kullanıcı belirteci:
+//   belirteç = "o1." + base64url(yük) + "." + base64url(imza)
+//   yük      = {"e": e-posta, "h": hedef cihaz ID'si, "x": son geçerlilik (Unix sn), "n": rastgele, "r": "o"}
+//   imza     = Ed25519(özel anahtar, b"m2y-onayli-v1:" || yük JSON baytları) → alan ayrımı önekli doğrulama.
 
 /// Gelen bağlantıda yetki belirteci zorunluluğu (gömülü yapılandırma, "Y" ise zorunlu).
 pub const OPT_REQUIRE_AUTH: &str = "m2y-require-auth";
 /// Kontrol edilen tarafın belirteç geçersizken gönderdiği oturum açma hatası.
-pub const AUTH_REJECTED: &str = "Bu cihaza yalnızca yetkili danışmanlar bağlanabilir";
+pub const AUTH_REJECTED: &str = "Bu cihaza yalnızca danışman ve onaylı kullanıcılar bağlanabilir";
 /// Denetleyen tarafın kullanıcıya gösterdiği açıklama.
 pub const AUTH_REJECTED_LOCAL: &str = "Bu cihaza bağlanma yetkiniz yok veya sunucuya ulaşılamadı";
 /// Saat sapması toleransı (sn).
 pub const AUTH_CLOCK_SKEW: u64 = 60;
+/// Onaylı kullanıcı belirteci imza alan ayrımı öneki.
+const ONAYLI_SIG_PREFIX: &[u8] = b"m2y-onayli-v1:";
 
 pub fn require_auth() -> bool {
     Config::get_option(OPT_REQUIRE_AUTH) == "Y"
@@ -409,6 +416,13 @@ pub fn auth_pubkeys() -> &'static str {
     }
 }
 
+/// Doğrulanmış belirtecin taşıdığı kullanıcı rolü.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum M2yRol {
+    Danisman,
+    Onayli,
+}
+
 #[derive(Debug, Deserialize)]
 struct AuthPayload {
     #[serde(default)]
@@ -417,27 +431,22 @@ struct AuthPayload {
     h: String,
     #[serde(default)]
     x: i64,
+    #[serde(default)]
+    r: String,
 }
 
-/// Belirteci doğrular; başarıda e-postayı döndürür. Sıra m2y-api başvurusuyla aynıdır:
-/// imza (yük baytları üzerinde) → JSON → `x + tolerans > now`, `h == my_id`, `e` boş değil.
-pub fn verify_m2y_auth(
-    token: &[u8],
+/// Belirteç imzasını ve ortak yük alanlarını doğrular; başarıda e-postayı döndürür.
+fn verify_auth_payload(
+    payload_b64: &str,
+    sig_b64: &str,
+    sig_prefix: &[u8],
+    expected_role: &str,
     my_id: &str,
     now: u64,
     pubkeys: &str,
 ) -> Result<String, &'static str> {
     use sodiumoxide::{base64, crypto::sign};
     use std::convert::TryFrom;
-    if token.is_empty() {
-        return Err("belirteç yok");
-    }
-    let token = std::str::from_utf8(token).map_err(|_| "biçim geçersiz")?;
-    let mut parts = token.trim().split('.');
-    let (payload_b64, sig_b64) = match (parts.next(), parts.next(), parts.next()) {
-        (Some(p), Some(s), None) => (p, s),
-        _ => return Err("biçim geçersiz"),
-    };
     let payload = base64::decode(payload_b64, base64::Variant::UrlSafeNoPadding)
         .map_err(|_| "biçim geçersiz")?;
     let sig = base64::decode(sig_b64, base64::Variant::UrlSafeNoPadding)
@@ -454,10 +463,20 @@ pub fn verify_m2y_auth(
     if keys.peek().is_none() {
         return Err("açık anahtar yok");
     }
-    if !keys.any(|pk| sign::verify_detached(&sig, &payload, &pk)) {
+    let prefixed;
+    let signed = if sig_prefix.is_empty() {
+        payload.as_slice()
+    } else {
+        prefixed = [sig_prefix, payload.as_slice()].concat();
+        prefixed.as_slice()
+    };
+    if !keys.any(|pk| sign::verify_detached(&sig, signed, &pk)) {
         return Err("imza geçersiz");
     }
     let p: AuthPayload = serde_json::from_slice(&payload).map_err(|_| "biçim geçersiz")?;
+    if p.r != expected_role {
+        return Err("rol uyuşmuyor");
+    }
     if p.e.is_empty() {
         return Err("e-posta yok");
     }
@@ -474,12 +493,90 @@ pub fn verify_m2y_auth(
     Ok(p.e)
 }
 
+/// Danışman belirtecini doğrular; başarıda e-postayı döndürür. Sıra m2y-api başvurusuyla aynıdır:
+/// imza (yük baytları üzerinde) → JSON → `r` boş → `e` boş değil, `h == my_id`, `x + tolerans > now`.
+pub fn verify_m2y_auth(
+    token: &[u8],
+    my_id: &str,
+    now: u64,
+    pubkeys: &str,
+) -> Result<String, &'static str> {
+    if token.is_empty() {
+        return Err("belirteç yok");
+    }
+    let token = std::str::from_utf8(token).map_err(|_| "biçim geçersiz")?;
+    let mut parts = token.trim().split('.');
+    let (payload_b64, sig_b64) = match (parts.next(), parts.next(), parts.next()) {
+        (Some(p), Some(s), None) => (p, s),
+        _ => return Err("biçim geçersiz"),
+    };
+    verify_auth_payload(payload_b64, sig_b64, b"", "", my_id, now, pubkeys)
+}
+
+/// Onaylı kullanıcı belirtecini (`o1.<yük>.<imza>`) doğrular; başarıda e-postayı döndürür.
+pub fn verify_m2y_onayli(
+    token: &[u8],
+    my_id: &str,
+    now: u64,
+    pubkeys: &str,
+) -> Result<String, &'static str> {
+    if token.is_empty() {
+        return Err("belirteç yok");
+    }
+    let token = std::str::from_utf8(token).map_err(|_| "biçim geçersiz")?;
+    let mut parts = token.trim().split('.');
+    let (payload_b64, sig_b64) = match (parts.next(), parts.next(), parts.next(), parts.next()) {
+        (Some("o1"), Some(p), Some(s), None) => (p, s),
+        _ => return Err("biçim geçersiz"),
+    };
+    verify_auth_payload(
+        payload_b64,
+        sig_b64,
+        ONAYLI_SIG_PREFIX,
+        "o",
+        my_id,
+        now,
+        pubkeys,
+    )
+}
+
+/// Danışman veya onaylı kullanıcı belirtecini ön ekine göre doğrular.
+pub fn verify_m2y_token(
+    token: &[u8],
+    my_id: &str,
+    now: u64,
+    pubkeys: &str,
+) -> Result<(M2yRol, String), &'static str> {
+    let is_onayli = std::str::from_utf8(token)
+        .map(|s| s.trim().starts_with("o1."))
+        .unwrap_or(false);
+    if is_onayli {
+        verify_m2y_onayli(token, my_id, now, pubkeys).map(|e| (M2yRol::Onayli, e))
+    } else {
+        verify_m2y_auth(token, my_id, now, pubkeys).map(|e| (M2yRol::Danisman, e))
+    }
+}
+
 /// Gömülü anahtarlar ve sistem saatiyle doğrular.
 /// Belirteç geçerlilik bitişi için kabul edilen en uzak gelecek (sn).
 const AUTH_MAX_TTL: u64 = 3600;
 
 pub fn verify_m2y_auth_now(token: &[u8], my_id: &str) -> Result<String, &'static str> {
     verify_m2y_auth(token, my_id, now_secs(), auth_pubkeys())
+}
+
+/// Gömülü anahtarlar ve sistem saatiyle danışman veya onaylı kullanıcı belirtecini doğrular.
+pub fn verify_m2y_token_now(token: &[u8], my_id: &str) -> Result<(M2yRol, String), &'static str> {
+    verify_m2y_token(token, my_id, now_secs(), auth_pubkeys())
+}
+
+/// Cihaz kimliğinin URL ve API kurallarına uygunluğunu denetler: 1–64 karakter `[A-Za-z0-9_-]`.
+pub fn cihaz_kimligi_gecerli(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 64
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
 /// Günlük için e-posta maskesi: `mehmet@gmail.com` → `m***@gmail.com`.
@@ -636,6 +733,113 @@ mod auth_tests {
         assert_eq!(mask_email("mehmet@gmail.com"), "m***@gmail.com");
         assert_eq!(mask_email("@x.com"), "***@x.com");
         assert_eq!(mask_email("yok"), "***");
+    }
+
+    // ---- Onaylı kullanıcı belirteci ("o1.") ----
+    // m2y-api `m2yOnayliBelirteciImzala` ile aynı tohumla (32 x 0x07) üretilmiş sabit vektör.
+    const VEC_ONAYLI: &str = "o1.eyJlIjoidXllQG9ybmVrLmNvbSIsImgiOiIxMjM0NTY3ODkiLCJ4IjoxODAwMDAwMzAwLCJuIjoiQUFFQ0F3UUZCZ2NJQ1FvTERBME9EdyIsInIiOiJvIn0.FnVVBqhBs5W0hGdjnHFnNU3wUCJz0u4-DZwc6vb_owDeyEuiQVNgzlmjmEg0nBMARiNPseegEDQphJX2a1kPDg";
+
+    fn sign_onayli(sk: &sign::SecretKey, payload: &str) -> String {
+        let mut signed = b"m2y-onayli-v1:".to_vec();
+        signed.extend_from_slice(payload.as_bytes());
+        let sig = sign::sign_detached(&signed, sk);
+        format!("o1.{}.{}", b64url(payload.as_bytes()), b64url(&sig.to_bytes()))
+    }
+
+    fn make_onayli(sk: &sign::SecretKey, email: &str, target: &str, x: i64) -> String {
+        sign_onayli(
+            sk,
+            &format!(
+                r#"{{"e":"{email}","h":"{target}","x":{x},"n":"AAECAwQFBgcICQoLDA0ODw","r":"o"}}"#
+            ),
+        )
+    }
+
+    #[test]
+    fn onayli_fixed_vector_matches_server_format() {
+        let seed = sign::Seed::from_slice(&[7u8; 32]).unwrap();
+        let (_, sk) = sign::keypair_from_seed(&seed);
+        assert_eq!(make_onayli(&sk, "uye@ornek.com", "123456789", 1_800_000_300), VEC_ONAYLI);
+        assert_eq!(
+            verify_m2y_onayli(VEC_ONAYLI.as_bytes(), "123456789", NOW, VEC_PUBKEY),
+            Ok("uye@ornek.com".to_owned())
+        );
+        assert_eq!(
+            verify_m2y_token(VEC_ONAYLI.as_bytes(), "123456789", NOW, VEC_PUBKEY),
+            Ok((M2yRol::Onayli, "uye@ornek.com".to_owned()))
+        );
+        assert_eq!(
+            verify_m2y_token(VEC_TOKEN.as_bytes(), "123456789", NOW, VEC_PUBKEY),
+            Ok((M2yRol::Danisman, "mehmet@gmail.com".to_owned()))
+        );
+    }
+
+    // Yayındaki eski istemciler geçerli her danışman belirtecini parolasız kabul eder;
+    // onaylı belirteci hiçbir dönüşümle danışman belirteci olarak doğrulanmamalı (ve tersi).
+    #[test]
+    fn onayli_never_validates_as_danisman() {
+        let (pk, sk) = keypair();
+        let x = (NOW + 300) as i64;
+        let o = make_onayli(&sk, "a@b.com", "42", x);
+        let stripped = o.strip_prefix("o1.").unwrap();
+        assert_eq!(verify_m2y_auth(stripped.as_bytes(), "42", NOW, &pk), Err("imza geçersiz"));
+        assert_eq!(verify_m2y_auth(o.as_bytes(), "42", NOW, &pk), Err("biçim geçersiz"));
+        assert_eq!(verify_m2y_token(stripped.as_bytes(), "42", NOW, &pk), Err("imza geçersiz"));
+
+        let d = make_token(&sk, "a@b.com", "42", x);
+        assert_eq!(verify_m2y_onayli(d.as_bytes(), "42", NOW, &pk), Err("biçim geçersiz"));
+        assert_eq!(
+            verify_m2y_onayli(format!("o1.{d}").as_bytes(), "42", NOW, &pk),
+            Err("imza geçersiz")
+        );
+
+        // Rol taşıyan ama alan ayrımsız imzalanmış yük danışman sayılmaz.
+        let rollu = format!(r#"{{"e":"a@b.com","h":"42","x":{x},"n":"n","r":"o"}}"#);
+        let sig = sign::sign_detached(rollu.as_bytes(), &sk);
+        let t = format!("{}.{}", b64url(rollu.as_bytes()), b64url(&sig.to_bytes()));
+        assert_eq!(verify_m2y_auth(t.as_bytes(), "42", NOW, &pk), Err("rol uyuşmuyor"));
+
+        // Alan ayrımlı imzalı ama rolsüz ya da başka rollü yük onaylı sayılmaz.
+        for payload in [
+            format!(r#"{{"e":"a@b.com","h":"42","x":{x},"n":"n"}}"#),
+            format!(r#"{{"e":"a@b.com","h":"42","x":{x},"n":"n","r":"d"}}"#),
+        ] {
+            let t = sign_onayli(&sk, &payload);
+            assert_eq!(verify_m2y_onayli(t.as_bytes(), "42", NOW, &pk), Err("rol uyuşmuyor"));
+        }
+    }
+
+    #[test]
+    fn onayli_target_expiry_key_and_format() {
+        let (pk, sk) = keypair();
+        let (other_pk, _) = keypair();
+        let t = make_onayli(&sk, "a@b.com", "42", (NOW + 300) as i64);
+        assert_eq!(verify_m2y_onayli(t.as_bytes(), "42", NOW, &pk), Ok("a@b.com".to_owned()));
+        assert_eq!(verify_m2y_onayli(t.as_bytes(), "43", NOW, &pk), Err("hedef uyuşmuyor"));
+        assert_eq!(verify_m2y_onayli(t.as_bytes(), "42", NOW, &other_pk), Err("imza geçersiz"));
+        assert_eq!(verify_m2y_onayli(t.as_bytes(), "42", NOW, ""), Err("açık anahtar yok"));
+        assert_eq!(verify_m2y_onayli(b"", "42", NOW, &pk), Err("belirteç yok"));
+
+        let eski = make_onayli(&sk, "a@b.com", "42", (NOW - AUTH_CLOCK_SKEW) as i64);
+        assert_eq!(verify_m2y_onayli(eski.as_bytes(), "42", NOW, &pk), Err("süresi dolmuş"));
+        let bos = make_onayli(&sk, "", "42", (NOW + 300) as i64);
+        assert_eq!(verify_m2y_onayli(bos.as_bytes(), "42", NOW, &pk), Err("e-posta yok"));
+
+        let govde = t.strip_prefix("o1.").unwrap();
+        for bad in [format!("o2.{govde}"), format!("{t}.x"), "o1.".to_owned(), "o1.!!.!!".to_owned()] {
+            assert!(verify_m2y_onayli(bad.as_bytes(), "42", NOW, &pk).is_err(), "{bad}");
+            assert!(verify_m2y_token(bad.as_bytes(), "42", NOW, &pk).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn cihaz_kimligi() {
+        for ok in ["123456789", "abc_DEF-1", &"a".repeat(64)] {
+            assert!(cihaz_kimligi_gecerli(ok), "{ok}");
+        }
+        for bad in ["", "12 34", "a/b", "a?b=c", "ğ", &"a".repeat(65)] {
+            assert!(!cihaz_kimligi_gecerli(bad), "{bad}");
+        }
     }
 }
 
