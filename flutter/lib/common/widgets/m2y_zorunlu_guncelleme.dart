@@ -10,6 +10,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
 import 'package:flutter_hbb/common/widgets/m2y_login_gate.dart' show m2yCompact;
 import 'package:flutter_hbb/common/widgets/m2y_pencere.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
@@ -217,8 +218,7 @@ class _M2yZorunluGuncellemeKatmaniState
     // Kapatılamaz: arka plandaki içeriğin yerine geçer, geri/kapat eylemi yoktur.
     final sayfa = PopScope(
       canPop: false,
-      child: Container(
-        color: theme.colorScheme.background,
+      child: M2yCamZemin(
         alignment: _qs ? Alignment.topLeft : Alignment.center,
         // Hızlı Destek'te kaydırma YOK: pencere içeriğe göre büyür.
         child: _qs

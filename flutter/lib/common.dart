@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
 import 'package:flutter_hbb/common/widgets/m2y_zorunlu_guncelleme.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -388,7 +389,7 @@ class MyTheme {
     dialogTheme: DialogTheme(
       elevation: 15,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18.0),
+        borderRadius: BorderRadius.circular(M2yCam.yaricapKart),
         side: BorderSide(
           width: 1,
           color: grayBg,
@@ -398,11 +399,19 @@ class MyTheme {
     scrollbarTheme: scrollbarTheme,
     inputDecorationTheme: isDesktop
         ? InputDecorationTheme(
-            fillColor: grayBg,
+            fillColor: M2yCam.acik.girisDolgusu,
             filled: true,
             isDense: true,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
+              borderSide: BorderSide(color: M2yCam.acik.girisKenari, width: 1),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
+              borderSide: BorderSide(color: M2yCam.acik.vurgu, width: 1.5),
             ),
           )
         : null,
@@ -435,18 +444,21 @@ class MyTheme {
         : mobileTextButtonTheme,
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: MyTheme.accent,
+        backgroundColor: M2yCam.acik.vurgu,
+        foregroundColor: Colors.white,
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12.0),
+          borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
         ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        backgroundColor: grayBg,
-        foregroundColor: Colors.black87,
+        backgroundColor: M2yCam.acik.girisDolgusu,
+        foregroundColor: M2yCam.acik.metin,
+        side: BorderSide(color: M2yCam.acik.girisKenari, width: 1),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12.0),
+          borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
         ),
       ),
     ),
@@ -466,7 +478,7 @@ class MyTheme {
               color: (isDesktop || isWebDesktop)
                   ? Color(0xFFECECEC)
                   : Colors.transparent),
-          borderRadius: BorderRadius.all(Radius.circular(8.0)),
+          borderRadius: BorderRadius.all(Radius.circular(M2yCam.yaricapMenu)),
         )),
   ).copyWith(
     extensions: <ThemeExtension<dynamic>>[
@@ -488,7 +500,7 @@ class MyTheme {
     dialogTheme: DialogTheme(
       elevation: 15,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18.0),
+        borderRadius: BorderRadius.circular(M2yCam.yaricapKart),
         side: BorderSide(
           width: 1,
           color: Color(0xFF24252B),
@@ -498,11 +510,19 @@ class MyTheme {
     scrollbarTheme: scrollbarThemeDark,
     inputDecorationTheme: (isDesktop || isWebDesktop)
         ? InputDecorationTheme(
-            fillColor: Color(0xFF24252B),
+            fillColor: M2yCam.koyu.girisDolgusu,
             filled: true,
             isDense: true,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
+              borderSide: BorderSide(color: M2yCam.koyu.girisKenari, width: 1),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
+              borderSide: BorderSide(color: M2yCam.koyu.vurgu, width: 1.5),
             ),
           )
         : null,
@@ -540,23 +560,24 @@ class MyTheme {
         : mobileTextButtonTheme,
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: MyTheme.accent,
+        backgroundColor: M2yCam.koyu.vurgu,
         foregroundColor: Colors.white,
         disabledForegroundColor: Colors.white70,
         disabledBackgroundColor: Colors.white10,
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12.0),
+          borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
         ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        backgroundColor: Color(0xFF24252B),
-        side: BorderSide(color: Colors.white12, width: 0.5),
+        backgroundColor: M2yCam.koyu.girisDolgusu,
+        side: BorderSide(color: M2yCam.koyu.girisKenari, width: 1),
         disabledForegroundColor: Colors.white70,
-        foregroundColor: Colors.white70,
+        foregroundColor: M2yCam.koyu.metin,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12.0),
+          borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
         ),
       ),
     ),
@@ -575,7 +596,7 @@ class MyTheme {
     popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(
       side: BorderSide(color: Colors.white24),
-      borderRadius: BorderRadius.all(Radius.circular(8.0)),
+      borderRadius: BorderRadius.all(Radius.circular(M2yCam.yaricapMenu)),
     )),
   ).copyWith(
     extensions: <ThemeExtension<dynamic>>[

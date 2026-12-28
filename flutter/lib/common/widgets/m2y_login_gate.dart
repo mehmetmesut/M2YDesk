@@ -11,6 +11,7 @@ import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/hbbs/hbbs.dart';
 import 'package:flutter_hbb/common/widgets/login.dart';
 import 'package:flutter_hbb/common/widgets/m2y_auth.dart';
+import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
 import 'package:flutter_hbb/common/widgets/m2y_destek.dart';
 import 'package:flutter_hbb/common/widgets/m2y_pencere.dart';
 import 'package:flutter_hbb/common/widgets/m2y_fixed_password.dart';
@@ -80,35 +81,32 @@ class _M2yAuthGateState extends State<M2yAuthGate> {
           );
       }
     });
-    final theme = Theme.of(context);
-    // Tam sürümde ortalanmış, çerçeveli kutu; Hızlı Destek'te pencereyi dolduran sade içerik.
-    final framed = Container(
-      key: _contentKey,
-      // Dar ekranlarda (telefon) kutu ekrana sığacak kadar daralır (380 dp'yi aşmaz; 24 dp kenar boşluğu).
-      width: _qs
-          ? m2yQsIcerikGenisligi()
-          : math.min(_kFullWidth, MediaQuery.of(context).size.width - 48),
-      padding: _qs
-          ? const EdgeInsets.all(12)
-          : EdgeInsets.all(MediaQuery.of(context).size.width < 420 ? 18 : 28),
-      constraints: _qs ? const BoxConstraints(minHeight: kM2yQsGirisYuksekligi) : null,
-      decoration: _qs
-          ? null
-          : BoxDecoration(
-              color: theme.cardColor,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: theme.dividerColor),
-            ),
-      child: content,
-    );
+    // Tam sürümde ortalanmış, cam yüzeyli kutu; Hızlı Destek'te pencereyi dolduran sade içerik.
+    final framed = _qs
+        ? Container(
+            key: _contentKey,
+            width: m2yQsIcerikGenisligi(),
+            padding: const EdgeInsets.all(12),
+            constraints:
+                const BoxConstraints(minHeight: kM2yQsGirisYuksekligi),
+            child: content,
+          )
+        : M2yCamYuzey(
+            key: _contentKey,
+            // Dar ekranlarda (telefon) kutu ekrana sığacak kadar daralır (380 dp'yi aşmaz; 24 dp kenar boşluğu).
+            width: math.min(_kFullWidth, MediaQuery.of(context).size.width - 48),
+            padding: EdgeInsets.all(
+                MediaQuery.of(context).size.width < 420 ? 18 : 28),
+            radius: M2yCam.yaricapKart,
+            child: content,
+          );
     // Hızlı Destek penceresi içeriğe göre boyutlanır: adım değişince (e-posta → kod → sabit parola)
     // ya da hata iletisi çıkınca içerik yüksekliği değişir; yalnız dış build'e güvenmek pencerenin
     // eski boyutta kalmasına ("Kaydet" düğmesi kesiliyordu) yol açıyordu.
     final sized = _qs
         ? M2yBoyutIzleyici(onChanged: _fitWindow, child: framed)
         : framed;
-    final page = Container(
-      color: theme.colorScheme.background,
+    final page = M2yCamZemin(
       alignment: _qs ? Alignment.topLeft : Alignment.center,
       // Hızlı Destek'te kaydırma YOK: pencere içeriğe göre büyür.
       child: _qs

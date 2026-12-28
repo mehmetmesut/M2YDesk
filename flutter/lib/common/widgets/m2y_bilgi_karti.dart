@@ -4,6 +4,7 @@
 // M2YDesk: Türkçe sabit metin; bilinen RustDesk anahtarları kısa Türkçe karşılıklarıyla gösterilir.
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 enum M2yKartTuru { bilgi, uyari, hata, guncelleme }
@@ -103,86 +104,72 @@ class M2yBilgiKarti extends StatelessWidget {
     final t = Theme.of(context);
     final (renk, simge) = _renkVeSimge(t);
     final ikincil = t.textTheme.bodySmall?.color ?? t.hintColor;
-    return Container(
+    return M2yCamYuzey(
+      radius: M2yCam.yaricapKart,
+      ton: renk,
       margin: margin,
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(renk.withOpacity(0.07), t.cardColor),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: renk.withOpacity(0.35)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 3, color: renk),
+      padding: const EdgeInsets.fromLTRB(10, 9, 6, 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            Icon(simge, size: 16, color: renk),
+            const SizedBox(width: 6),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 9, 6, 10),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(children: [
-                      Icon(simge, size: 16, color: renk),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          baslik,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      if (onKapat != null)
-                        IconButton(
-                          tooltip: 'Kapat',
-                          onPressed: onKapat,
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(width: 22, height: 22),
-                          iconSize: 14,
-                          icon: Icon(Icons.close, color: ikincil),
-                        ),
-                    ]),
-                    if (metin.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(metin, style: TextStyle(fontSize: 12, height: 1.35, color: ikincil)),
-                    ],
-                    if (dugme.isNotEmpty || yardim != null) ...[
-                      const SizedBox(height: 8),
-                      Row(children: [
-                        if (yardim != null && baglanti != null)
-                          InkWell(
-                            onTap: () => launchUrl(Uri.parse(baglanti!)),
-                            child: Text(yardim!,
-                                style: TextStyle(fontSize: 12, color: renk, decoration: TextDecoration.underline)),
-                          ),
-                        const Spacer(),
-                        if (dugme.isNotEmpty)
-                          SizedBox(
-                            height: 28,
-                            child: ElevatedButton(
-                              onPressed: onPressed,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: renk,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(horizontal: 14),
-                                textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                              ),
-                              child: Text(dugme, maxLines: 1),
-                            ),
-                          ),
-                      ]),
-                    ],
-                  ],
-                ),
+              child: Text(
+                baslik,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
             ),
+            if (onKapat != null)
+              IconButton(
+                tooltip: 'Kapat',
+                onPressed: onKapat,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(width: 22, height: 22),
+                iconSize: 14,
+                icon: Icon(Icons.close, color: ikincil),
+              ),
+          ]),
+          if (metin.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(metin, style: TextStyle(fontSize: 12, height: 1.35, color: ikincil)),
           ],
-        ),
+          if (dugme.isNotEmpty || yardim != null) ...[
+            const SizedBox(height: 8),
+            Row(children: [
+              if (yardim != null && baglanti != null)
+                InkWell(
+                  onTap: () => launchUrl(Uri.parse(baglanti!)),
+                  child: Text(yardim!,
+                      style: TextStyle(fontSize: 12, color: renk, decoration: TextDecoration.underline)),
+                ),
+              const Spacer(),
+              if (dugme.isNotEmpty)
+                SizedBox(
+                  height: 28,
+                  child: ElevatedButton(
+                    onPressed: onPressed,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: renk,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
+                      ),
+                    ),
+                    child: Text(dugme, maxLines: 1),
+                  ),
+                ),
+            ]),
+          ],
+        ],
       ),
     );
   }
