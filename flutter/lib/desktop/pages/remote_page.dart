@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -673,8 +674,27 @@ class _RemotePageState extends State<RemotePage>
             QualityMonitor(_ffi.qualityMonitorModel), null, null),
       ),
     );
-    return Stack(
+    final body = Stack(
       children: paints,
+    );
+    if (isWeb) {
+      return body;
+    }
+    // M2YDesk: uzak masaüstüne bırakılan dosyaları mevcut aktarım sekmesinden gönder.
+    return DropTarget(
+      onDragDone: (details) {
+        if (_ffi.ffiModel.permissions['file'] == false) return;
+        final paths = details.files.map((f) => f.path).toList();
+        if (paths.isEmpty) return;
+        connect(
+          context,
+          widget.id,
+          isFileTransfer: true,
+          connToken: bind.sessionGetConnToken(sessionId: _ffi.sessionId),
+          dropFiles: paths,
+        );
+      },
+      child: body,
     );
   }
 

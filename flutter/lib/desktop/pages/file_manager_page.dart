@@ -59,17 +59,26 @@ class FileManagerPage extends StatefulWidget {
       required this.isSharedPassword,
       this.tabController,
       this.connToken,
-      this.forceRelay})
+      this.forceRelay,
+      this.dropFiles})
       : super(key: key);
   final String id;
   final String? password;
   final bool? isSharedPassword;
   final bool? forceRelay;
   final String? connToken;
+  final List<String>? dropFiles;
   final DesktopTabController? tabController;
   final SimpleWrapper<State<FileManagerPage>?> _lastState = SimpleWrapper(null);
 
   FFI get ffi => (_lastState.value! as _FileManagerPageState)._ffi;
+
+  void m2ySendDroppedFiles(List<String> paths) {
+    final state = _lastState.value;
+    if (state is _FileManagerPageState) {
+      state.m2ySendDroppedFiles(paths);
+    }
+  }
 
   @override
   State<StatefulWidget> createState() {
@@ -88,6 +97,8 @@ class _FileManagerPageState extends State<FileManagerPage>
   final _uniqueKey = UniqueKey();
 
   late FFI _ffi;
+  Worker? _m2yPendingDropWorker;
+  final List<String> _m2yPendingDropPaths = [];
 
   FileModel get model => _ffi.fileModel;
   JobController get jobController => model.jobController;
@@ -118,10 +129,14 @@ class _FileManagerPageState extends State<FileManagerPage>
       widget.tabController?.onSelected?.call(widget.id);
     });
     WidgetsBinding.instance.addObserver(this);
+    m2ySendDroppedFiles(widget.dropFiles ?? const []);
   }
 
   @override
   void dispose() {
+    _m2yPendingDropWorker?.dispose();
+    _m2yPendingDropWorker = null;
+    _m2yPendingDropPaths.clear();
     model.close().whenComplete(() {
       _ffi.close();
       _ffi.dialogManager.dismissAll();
@@ -367,21 +382,62 @@ class _FileManagerPageState extends State<FileManagerPage>
     );
   }
 
+  void m2ySendDroppedFiles(List<String> paths) {
+    if (paths.isEmpty) return;
+    if (model.remoteController.directory.value.path.isNotEmpty) {
+      _m2ySendLocalPaths(paths);
+      return;
+    }
+    // M2YDesk: uzak dizin henüz açılmadıysa ilk dolduğunda gönder.
+    _m2yPendingDropPaths.addAll(paths);
+    _m2yPendingDropWorker ??= ever<FileDirectory>(
+      model.remoteController.directory,
+      (dir) {
+        if (dir.path.isEmpty) return;
+        _m2yPendingDropWorker?.dispose();
+        _m2yPendingDropWorker = null;
+        final pending = List<String>.from(_m2yPendingDropPaths);
+        _m2yPendingDropPaths.clear();
+        if (mounted && pending.isNotEmpty) {
+          _m2ySendLocalPaths(pending);
+        }
+      },
+    );
+  }
+
+  void _m2ySendLocalPaths(List<String> paths) {
+    final items = SelectedItems(isLocal: true);
+    for (final p in paths) {
+      final type = FileSystemEntity.typeSync(p);
+      if (type == FileSystemEntityType.notFound) continue;
+      final isDir = type == FileSystemEntityType.directory;
+      final segments = PathUtil.split(p, isWindows);
+      if (segments.isEmpty) continue;
+      int size = 0;
+      if (!isDir) {
+        try {
+          size = File(p).lengthSync();
+        } catch (_) {
+          continue;
+        }
+      }
+      items.add(Entry()
+        ..entryType = isDir ? 1 : 4
+        ..path = p
+        ..name = segments.last
+        ..size = size);
+    }
+    if (items.items.isEmpty) return;
+    model.localController
+        .sendFiles(items, model.remoteController.directoryData());
+  }
+
   void handleDragDone(DropDoneDetails details, bool isLocal) {
     if (isLocal) {
       // ignore local
       return;
     }
-    final items = SelectedItems(isLocal: false);
-    for (var file in details.files) {
-      final f = File(file.path);
-      items.add(Entry()
-        ..path = file.path
-        ..name = file.name
-        ..size = FileSystemEntity.isDirectorySync(f.path) ? 0 : f.lengthSync());
-    }
-    final otherSideData = model.localController.directoryData();
-    model.remoteController.sendFiles(items, otherSideData);
+    _m2ySendLocalPaths(details.files.map((f) => f.path).toList());
   }
 }
 

@@ -2580,13 +2580,15 @@ connectMainDesktop(String id,
     bool? forceRelay,
     String? password,
     String? connToken,
-    bool? isSharedPassword}) async {
+    bool? isSharedPassword,
+    List<String>? dropFiles}) async {
   if (isFileTransfer) {
     await rustDeskWinManager.newFileTransfer(id,
         password: password,
         isSharedPassword: isSharedPassword,
         connToken: connToken,
-        forceRelay: forceRelay);
+        forceRelay: forceRelay,
+        dropFiles: dropFiles);
   } else if (isViewCamera) {
     await rustDeskWinManager.newViewCamera(id,
         password: password,
@@ -2627,7 +2629,8 @@ connect(BuildContext context, String id,
     bool forceRelay = false,
     String? password,
     String? connToken,
-    bool? isSharedPassword}) async {
+    bool? isSharedPassword,
+    List<String>? dropFiles}) async {
   if (id == '') return;
   // M2YDesk: zorunlu güncelleme bekleyen sürümden giden bağlantı açılmaz (kart, geçmiş, bağlantı).
   if (M2yZorunluGuncelleme.instance.required.value) return;
@@ -2662,6 +2665,7 @@ connect(BuildContext context, String id,
         password: password,
         isSharedPassword: isSharedPassword,
         forceRelay: forceRelay,
+        dropFiles: dropFiles,
       );
     } else {
       await rustDeskWinManager.call(WindowType.Main, kWindowConnect, {
@@ -2675,6 +2679,7 @@ connect(BuildContext context, String id,
         'isSharedPassword': isSharedPassword,
         'forceRelay': forceRelay,
         'connToken': connToken,
+        'dropFiles': dropFiles,
       });
     }
   } else {

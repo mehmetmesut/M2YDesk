@@ -58,6 +58,7 @@ class _FileManagerTabPageState extends State<FileManagerTabPage> {
           tabController: tabController,
           forceRelay: params['forceRelay'],
           connToken: params['connToken'],
+          dropFiles: (params['dropFiles'] as List?)?.cast<String>(),
         )));
   }
 
@@ -72,7 +73,15 @@ class _FileManagerTabPageState extends State<FileManagerTabPage> {
       if (call.method == kWindowEventNewFileTransfer) {
         final args = jsonDecode(call.arguments);
         final id = args['id'];
+        final dropFiles = (args['dropFiles'] as List?)?.cast<String>();
         windowOnTop(windowId());
+        // M2YDesk: sekme zaten açıksa yeni sekme oluşturmadan bırakılan dosyaları ilet.
+        final existingPage = tabController.state.value.tabs
+            .firstWhereOrNull((t) => t.key == id)
+            ?.page;
+        if (existingPage is FileManagerPage) {
+          existingPage.m2ySendDroppedFiles(dropFiles ?? const []);
+        }
         tabController.add(TabInfo(
             key: id,
             label: id,
@@ -95,6 +104,7 @@ class _FileManagerTabPageState extends State<FileManagerTabPage> {
               tabController: tabController,
               forceRelay: args['forceRelay'],
               connToken: args['connToken'],
+              dropFiles: dropFiles,
             )));
       } else if (call.method == "onDestroy") {
         tabController.clear();
