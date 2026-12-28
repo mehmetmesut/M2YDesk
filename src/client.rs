@@ -2728,7 +2728,7 @@ impl LoginConfigHandler {
             my_platform,
             option: self.get_option_message(true).into(),
             session_id: self.session_id,
-            version: crate::VERSION.to_string(),
+            version: hbb_common::m2y::PROTOKOL_SURUMU.to_string(),
             os_login: Some(OSLogin {
                 username: os_username,
                 password: os_password,

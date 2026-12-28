@@ -20,6 +20,11 @@ pub const OPT_REPORT_DEVICE: &str = "m2y-report-device";
 /// Kullanıcı onayı ("Y"); arayüzden `set_option` ile yazılır, hizmet sürecine IPC ile ulaşır.
 pub const OPT_REPORT_CONSENT: &str = "m2y-report-consent";
 
+/// Eşe bildirilen protokol sürümü: temel alınan RustDesk sürümü. Uygulama sürümü (1.0.x) bildirilirse
+/// eş bizi çok eski RustDesk sanar ve sürüme bağlı özellikleri (Mac/Linux dosya panosu, klavye kipleri,
+/// çoklu ekran, uzaktan yazdırma) kapatır. Temel sürüm yükseltilince bu da yükseltilir.
+pub const PROTOKOL_SURUMU: &str = "1.4.9";
+
 pub const NONMEMBER_SESSION: Duration = Duration::from_secs(5 * 60);
 pub const NONMEMBER_WARN_AT: Duration = Duration::from_secs(4 * 60 + 30);
 pub const NONMEMBER_BLOCK: Duration = Duration::from_secs(2 * 60);
@@ -594,6 +599,12 @@ pub fn mask_email(email: &str) -> String {
 mod auth_tests {
     use super::*;
     use sodiumoxide::{base64, crypto::sign};
+
+    #[test]
+    fn protokol_surumu_tum_ozellik_esiklerini_gecer() {
+        // Koddaki en yüksek sürüm eşiği 1.4.8 (araç çubuğu); uygulama sürümü (1.0.x) asla bildirilmemeli.
+        assert!(crate::get_version_number(PROTOKOL_SURUMU) >= crate::get_version_number("1.4.8"));
+    }
 
     // m2y-api ile aynı biçimde (Go json.Marshal: alan sırası e,h,x,n; boşluksuz) üretilmiş sabit vektör.
     // Tohum: 32 x 0x07 (PyNaCl ile üretildi; Ed25519 deterministiktir).
