@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
 import 'dart:convert';
 import 'dart:async';
 
@@ -867,11 +868,8 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
       elevation: _ToolbarTheme.elevation,
       shadowColor: MyTheme.color(context).shadow,
       borderRadius: toolbarBorderRadius,
-      color: Theme.of(context)
-          .menuBarTheme
-          .style
-          ?.backgroundColor
-          ?.resolve(MaterialState.values.toSet()),
+      // Uzak ekranın üstünde bulanıklık yok (başarım); cam yüzey rengi neredeyse opak kullanılır.
+      color: M2yCam.yuzey(context).withOpacity(0.94),
       child: SingleChildScrollView(
         scrollDirection: innerAxis,
         child: Theme(

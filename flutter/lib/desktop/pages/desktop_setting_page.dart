@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -278,10 +279,12 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
     super.build(context);
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
-      body: _buildBlock(
+      body: M2yCamZemin(
+          child: _buildBlock(
         children: <Widget>[
-          SizedBox(
+          Container(
             width: _kTabWidth,
+            color: M2yCam.yuzey(context),
             child: Column(
               children: [
                 _header(context),
@@ -292,7 +295,6 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           const VerticalDivider(width: 1),
           Expanded(
             child: Container(
-              color: Theme.of(context).scaffoldBackgroundColor,
               child: PageView(
                 controller: controller,
                 physics: NeverScrollableScrollPhysics(),
@@ -301,7 +303,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             ),
           )
         ],
-      ),
+      )),
     );
   }
 
@@ -2540,7 +2542,13 @@ Widget _Card(
       Flexible(
         child: SizedBox(
           width: _kCardFixedWidth,
-          child: Card(
+          child: Builder(
+              builder: (context) => Card(
+            color: M2yCam.yuzey(context),
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(M2yCam.yaricapKart),
+                side: BorderSide(color: M2yCam.girisKenari(context))),
             child: Column(
               children: [
                 Row(
@@ -2560,7 +2568,7 @@ Widget _Card(
                     .map((e) => e.marginOnly(top: 4, right: _kContentHMargin)),
               ],
             ).marginOnly(bottom: 10),
-          ).marginOnly(left: _kCardLeftMargin, top: 15),
+          )).marginOnly(left: _kCardLeftMargin, top: 15),
         ),
       ),
     ],

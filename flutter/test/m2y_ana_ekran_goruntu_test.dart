@@ -12,9 +12,11 @@ import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/m2y_auth.dart';
 import 'package:flutter_hbb/common/widgets/m2y_zorunlu_guncelleme.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_home_page.dart';
+import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/main.dart' show m2yTextScale;
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 import 'sahte_kopru.g.dart';
@@ -65,6 +67,9 @@ void main() {
           (b[#key] as String).contains('password-set') ? 'true' : '',
       'mainGetConnectStatus': '{"status_num":1,"key_confirmed":true,"video_conn_count":0}',
       'mainGetLoginDeviceInfo': '{}',
+      'mainGetLangs': '[["tr","Türkçe"],["en","English"]]',
+      'mainSupportedHwdecodings': '{}',
+      'mainSupportedPrivacyModeImpls': '[]',
       'translate': (Map<Symbol, dynamic> b) => b[#name] as String,
     });
     platformFFI.ffiBind = SahteKopru();
@@ -81,13 +86,23 @@ void main() {
     M2yZorunluGuncelleme.instance.start();
   });
 
+  final ekranlar = <String, Widget Function()>{
+    '6-ana-ekran': () => const DesktopHomePage(),
+    '7-ayarlar': () => DesktopSettingPage(initialTabkey: SettingsTabKey.general),
+  };
+  for (final ekran in ekranlar.entries)
   for (final koyu in [false, true]) {
-    testWidgets('6-ana-ekran-${koyu ? 'koyu' : 'acik'}', (tester) async {
+    final ad = '${ekran.key}-${koyu ? 'koyu' : 'acik'}';
+    testWidgets(ad, (tester) async {
       const genislik = 1000.0, yukseklik = 640.0;
       tester.view.physicalSize = const Size(genislik, yukseklik);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      // Ayarlar sayfası bu durumu ana ekrandan bekler (ana ekran kapanınca siler).
+      if (!Get.isRegistered<RxBool>(tag: 'stop-service')) {
+        Get.put<RxBool>(false.obs, tag: 'stop-service');
+      }
       final key = GlobalKey();
       final tema = koyu ? MyTheme.darkTheme : MyTheme.lightTheme;
       await tester.pumpWidget(RepaintBoundary(
@@ -102,12 +117,12 @@ void main() {
                 .copyWith(textScaler: TextScaler.linear(m2yTextScale(genislik))),
             child: c!,
           ),
-          home: const Scaffold(body: DesktopHomePage()),
+          home: Scaffold(body: ekran.value()),
           ),
         ),
       ));
       await tester.pump(const Duration(seconds: 3));
-      await _kaydet(tester, key, '6-ana-ekran-${koyu ? 'koyu' : 'acik'}');
+      await _kaydet(tester, key, ad);
       // Ana ekranın sürekli çalışan zamanlayıcıları kapanana kadar ağacı boşalt.
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 3));
