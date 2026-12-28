@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/m2y_auth.dart';
+import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
 import 'package:flutter_hbb/common/widgets/m2y_destek.dart';
 import 'package:get/get.dart';
 
@@ -87,11 +88,8 @@ class _M2yUyelikKartiState extends State<M2yUyelikKarti> {
         width: double.infinity,
         margin: const EdgeInsets.fromLTRB(12, 4, 12, 12),
         padding: const EdgeInsets.fromLTRB(10, 8, 4, 6),
-        decoration: BoxDecoration(
-          color: theme.scaffoldBackgroundColor,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: theme.dividerColor),
-        ),
+        decoration:
+            M2yCam.yuzeyDekor(context, radius: M2yCam.yaricapKontrol),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

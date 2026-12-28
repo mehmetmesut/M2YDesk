@@ -13,6 +13,7 @@ import 'package:flutter_hbb/common/widgets/m2y_acilis.dart';
 import 'package:flutter_hbb/main.dart' show kBootArgs;
 import 'package:flutter_hbb/common/widgets/m2y_auth.dart';
 import 'package:flutter_hbb/common/widgets/m2y_bilgi_karti.dart';
+import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
 import 'package:flutter_hbb/common/widgets/m2y_destek.dart';
 import 'package:flutter_hbb/common/widgets/m2y_fixed_password.dart';
 import 'package:flutter_hbb/common/widgets/m2y_login_gate.dart';
@@ -78,7 +79,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         : _buildBlock(
             child: _m2yQsCompact(
                 isIncomingOnly,
-                Row(
+                M2yCamZemin(
+                    child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     buildLeftPane(context),
@@ -86,7 +88,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                     if (!isIncomingOnly)
                       Expanded(child: buildRightPane(context)),
                   ],
-                ))));
+                )))));
   }
 
   // M2YDesk: Hızlı Destek'in dar penceresinde sıkı görünüm (küçük ikon ve düğmeler).
@@ -156,7 +158,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       value: gFFI.serverModel,
       child: Container(
         width: isIncomingOnly ? m2yQsIcerikGenisligi() : 224.0,
-        color: Theme.of(context).colorScheme.background,
+        // Cam zemin alttan görünür; tam sürümde sol bölme yarı saydam bir yüzeydir.
+        color: isIncomingOnly ? null : M2yCam.yuzey(context),
         child: Stack(
           children: [
             Column(
@@ -218,10 +221,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 
   buildRightPane(BuildContext context) {
-    return Container(
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: ConnectionPage(),
-    );
+    return ConnectionPage();
   }
 
   buildIDBoard(BuildContext context) {
