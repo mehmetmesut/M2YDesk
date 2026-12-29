@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_hbb/common/widgets/m2y_keyboard_grab_guard.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 
 import '../../consts.dart';
@@ -102,6 +103,8 @@ class _RemotePageState extends State<RemotePage>
   Function(bool)? _onEnterOrLeaveImage4Toolbar;
 
   late FFI _ffi;
+  late final M2yKeyboardGrabGuard _grabGuard = M2yKeyboardGrabGuard(
+      enabled: isMacOS, setGrab: (grab) => _ffi.inputModel.enterOrLeave(grab));
   Worker? _waylandKeyboardModeWorker;
   bool _waylandKeyboardModeNormalized = false;
   bool _waylandKeyboardModeNormalizing = false;
@@ -244,6 +247,7 @@ class _RemotePageState extends State<RemotePage>
       // and let OS to handle events instead.
       _rawKeyFocusNode.unfocus();
     }
+    _grabGuard.onWindowBlur();
     stateGlobal.isFocused.value = false;
 
     // When window loses focus, temporarily release relative mouse mode constraints
@@ -261,6 +265,7 @@ class _RemotePageState extends State<RemotePage>
     if (isWindows) {
       _isWindowBlur = false;
     }
+    _grabGuard.onWindowFocus();
     stateGlobal.isFocused.value = true;
 
     // Restore relative mouse mode constraints when window regains focus.
@@ -327,6 +332,7 @@ class _RemotePageState extends State<RemotePage>
   @override
   void onWindowMinimize() {
     super.onWindowMinimize();
+    _grabGuard.onWindowBlur();
     WakelockManager.disable(_uniqueKey);
     // Release cursor constraints when minimized
     if (_ffi.inputModel.relativeMouseMode.value) {
@@ -554,7 +560,7 @@ class _RemotePageState extends State<RemotePage>
       if (!_rawKeyFocusNode.hasFocus) {
         _rawKeyFocusNode.requestFocus();
       }
-      _ffi.inputModel.enterOrLeave(true);
+      _grabGuard.onPointerEnter();
     }
   }
 
@@ -577,7 +583,7 @@ class _RemotePageState extends State<RemotePage>
 
     // See [onWindowBlur].
     if (!isWindows) {
-      _ffi.inputModel.enterOrLeave(false);
+      _grabGuard.onPointerExit();
     }
   }
 
@@ -601,6 +607,8 @@ class _RemotePageState extends State<RemotePage>
       onEnter: onEnter,
       onExit: onExit,
       onPointerDown: (event) {
+        _grabGuard.onPointerDown(
+            grabbed: _ffi.inputModel.keyboardGrabbed.value);
         // A double check for blur status.
         // Note: If there's an `onPointerDown` event is triggered, `_isWindowBlur` is expected being false.
         // Sometimes the system does not send the necessary focus event to flutter. We should manually

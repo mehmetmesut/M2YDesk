@@ -35,6 +35,10 @@ const OS_LOWER_ANDROID: &str = "android";
 #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 static KEYBOARD_HOOKED: AtomicBool = AtomicBool::new(false);
 
+// True while the grab is hooked but keys are passed to macOS because another app is frontmost.
+#[cfg(target_os = "macos")]
+static GRAB_SUSPENDED: AtomicBool = AtomicBool::new(false);
+
 // Track key down state for relative mouse mode exit shortcut.
 // macOS: Cmd+G (track G key)
 // Windows/Linux: Ctrl+Alt (track whichever modifier was pressed last)
@@ -617,6 +621,20 @@ fn start_grab_loop() {
             // fix #2211：CAPS LOCK don't work
             if key == Key::CapsLock || key == Key::NumLock {
                 return Some(event);
+            }
+
+            // Safety net: the tap is session-wide, so never swallow keys while
+            // another app is frontmost, whatever the UI believes.
+            #[cfg(target_os = "macos")]
+            if KEYBOARD_HOOKED.load(Ordering::SeqCst) {
+                if !crate::platform::macos::is_app_frontmost() {
+                    if !GRAB_SUSPENDED.swap(true, Ordering::SeqCst) {
+                        log::info!("[grab] suspended: app is not frontmost");
+                        release_remote_keys(&get_keyboard_mode());
+                    }
+                    return Some(event);
+                }
+                GRAB_SUSPENDED.store(false, Ordering::SeqCst);
             }
 
             let _scan_code = event.position_code;

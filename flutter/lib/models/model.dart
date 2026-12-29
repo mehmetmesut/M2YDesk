@@ -900,6 +900,10 @@ class FfiModel with ChangeNotifier {
     if (parent.target == null) return;
     final dialogManager = parent.target!.dialogManager;
     final type = evt['type'];
+    // Connection lost: give the keyboard back to the local machine.
+    if (isMacOS && type is String && type.contains('error')) {
+      parent.target!.inputModel.enterOrLeave(false);
+    }
     final title = evt['title'];
     final text = evt['text'];
     final link = evt['link'];

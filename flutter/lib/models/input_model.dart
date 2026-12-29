@@ -462,6 +462,8 @@ class InputModel {
 
   // Relative mouse mode (for games/3D apps).
   final relativeMouseMode = false.obs;
+  /// True while this session holds the local keyboard.
+  final keyboardGrabbed = false.obs;
   late final RelativeMouseModel _relativeMouse;
   // Callback to cancel external throttle timer when relative mouse mode is disabled.
   VoidCallback? onRelativeMouseModeDisabled;
@@ -1140,6 +1142,7 @@ class InputModel {
     toReleaseRawKeys.release(handleRawKeyEvent);
     _pointerMovedAfterEnter = false;
     _pointerInsideImage = enter;
+    keyboardGrabbed.value = enter;
     _lastWheelTsUs = 0;
 
     // Track active model for side button events (Linux).

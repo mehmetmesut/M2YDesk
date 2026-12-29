@@ -848,6 +848,9 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     // Do not show keyboard for camera connection type.
     if (widget.ffi.connType == ConnType.defaultConn) {
       toolbarItems.add(_KeyboardMenu(id: widget.id, ffi: widget.ffi));
+      if (isMacOS) {
+        toolbarItems.add(_KeyboardGrabIndicator(ffi: widget.ffi));
+      }
     }
     toolbarItems.add(_ChatMenu(id: widget.id, ffi: widget.ffi));
     if (!isWeb) {
@@ -949,6 +952,34 @@ class _PinMenu extends StatelessWidget {
             ? _ToolbarTheme.hoverBlueColor
             : _ToolbarTheme.hoverInactiveColor,
       ),
+    );
+  }
+}
+
+class _KeyboardGrabIndicator extends StatelessWidget {
+  final FFI ffi;
+  const _KeyboardGrabIndicator({Key? key, required this.ffi}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(
+      () => ffi.inputModel.keyboardGrabbed.value
+          ? _IconMenuButton(
+              icon: const SizedBox(
+                width: _ToolbarTheme.buttonSize,
+                height: _ToolbarTheme.buttonSize,
+                child: Icon(
+                  Icons.keyboard_alt_outlined,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              tooltip: 'Keyboard is remote, click to release',
+              onPressed: () => ffi.inputModel.enterOrLeave(false),
+              color: _ToolbarTheme.blueColor,
+              hoverColor: _ToolbarTheme.hoverBlueColor,
+            )
+          : const Offstage(),
     );
   }
 }

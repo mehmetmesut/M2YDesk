@@ -1234,3 +1234,17 @@ fn get_bundle_id() -> Option<String> {
         Some(bundle_id_str)
     }
 }
+
+/// True when this process is the frontmost application.
+/// Unknown (nil) counts as not frontmost so the keyboard is never held blindly.
+pub fn is_app_frontmost() -> bool {
+    autoreleasepool(|| unsafe {
+        let workspace: id = msg_send![class!(NSWorkspace), sharedWorkspace];
+        let app: id = msg_send![workspace, frontmostApplication];
+        if app == nil {
+            return false;
+        }
+        let pid: i32 = msg_send![app, processIdentifier];
+        pid == std::process::id() as i32
+    })
+}

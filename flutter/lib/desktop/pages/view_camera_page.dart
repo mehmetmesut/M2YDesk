@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/widgets/remote_input.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_hbb/common/widgets/m2y_keyboard_grab_guard.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 
 import '../../consts.dart';
@@ -88,6 +89,8 @@ class _ViewCameraPageState extends State<ViewCameraPage>
   Function(bool)? _onEnterOrLeaveImage4Toolbar;
 
   late FFI _ffi;
+  late final M2yKeyboardGrabGuard _grabGuard = M2yKeyboardGrabGuard(
+      enabled: isMacOS, setGrab: (grab) => _ffi.inputModel.enterOrLeave(grab));
 
   SessionID get sessionId => _ffi.sessionId;
 
@@ -162,6 +165,7 @@ class _ViewCameraPageState extends State<ViewCameraPage>
       // and let OS to handle events instead.
       _rawKeyFocusNode.unfocus();
     }
+    _grabGuard.onWindowBlur();
     stateGlobal.isFocused.value = false;
   }
 
@@ -172,6 +176,7 @@ class _ViewCameraPageState extends State<ViewCameraPage>
     if (isWindows) {
       _isWindowBlur = false;
     }
+    _grabGuard.onWindowFocus();
     stateGlobal.isFocused.value = true;
   }
 
@@ -196,6 +201,7 @@ class _ViewCameraPageState extends State<ViewCameraPage>
   @override
   void onWindowMinimize() {
     super.onWindowMinimize();
+    _grabGuard.onWindowBlur();
     WakelockManager.disable(_uniqueKey);
   }
 
@@ -377,7 +383,7 @@ class _ViewCameraPageState extends State<ViewCameraPage>
       if (!_rawKeyFocusNode.hasFocus) {
         _rawKeyFocusNode.requestFocus();
       }
-      _ffi.inputModel.enterOrLeave(true);
+      _grabGuard.onPointerEnter();
     }
   }
 
@@ -397,7 +403,7 @@ class _ViewCameraPageState extends State<ViewCameraPage>
     }
     // See [onWindowBlur].
     if (!isWindows) {
-      _ffi.inputModel.enterOrLeave(false);
+      _grabGuard.onPointerExit();
     }
   }
 
@@ -422,6 +428,8 @@ class _ViewCameraPageState extends State<ViewCameraPage>
       onEnter: onEnter,
       onExit: onExit,
       onPointerDown: (event) {
+        _grabGuard.onPointerDown(
+            grabbed: _ffi.inputModel.keyboardGrabbed.value);
         // A double check for blur status.
         // Note: If there's an `onPointerDown` event is triggered, `_isWindowBlur` is expected being false.
         // Sometimes the system does not send the necessary focus event to flutter. We should manually
