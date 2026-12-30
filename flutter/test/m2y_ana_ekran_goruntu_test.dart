@@ -95,6 +95,11 @@ void main() {
     '6-ana-ekran': () => const DesktopHomePage(),
     '8-hizli-destek-ana': () => const DesktopHomePage(),
     '7-ayarlar': () => DesktopSettingPage(initialTabkey: SettingsTabKey.general),
+    '7b-ayarlar-guvenlik': () => DesktopSettingPage(initialTabkey: SettingsTabKey.safety),
+    '7c-ayarlar-ag': () => DesktopSettingPage(initialTabkey: SettingsTabKey.network),
+    '7d-ayarlar-goruntu': () => DesktopSettingPage(initialTabkey: SettingsTabKey.display),
+    '7e-ayarlar-hesap': () => DesktopSettingPage(initialTabkey: SettingsTabKey.account),
+    '7f-ayarlar-hakkinda': () => DesktopSettingPage(initialTabkey: SettingsTabKey.about),
   };
   for (final ekran in ekranlar.entries)
   for (final koyu in [false, true]) {

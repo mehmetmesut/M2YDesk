@@ -3756,30 +3756,37 @@ class ComboBox extends StatelessWidget {
     }
     var ref = values[index].obs;
     current = keys[index];
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(
+    final textStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
+          fontSize: M2yCam.yaziGovde,
           color: enabled
-              ? MyTheme.color(context).border2 ?? MyTheme.border
-              : MyTheme.border,
+              ? M2yCam.metin(context)
+              : disabledTextColor(context, enabled),
+        );
+    return Container(
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: M2yCam.girisDolgusu(context),
+        border: Border.all(
+          color: M2yCam.girisKenari(context),
         ),
-        borderRadius:
-            BorderRadius.circular(8), //border raiuds of dropdown button
+        borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
       ),
-      height: 42, // should be the height of a TextField
+      height: M2yCam.ayarSatirYuksekligi,
       child: Obx(() => DropdownButton<String>(
             isExpanded: true,
+            isDense: true,
             value: ref.value,
             elevation: 16,
-            underline: Container(),
-            style: TextStyle(
-                color: enabled
-                    ? Theme.of(context).textTheme.titleMedium?.color
-                    : disabledTextColor(context, enabled)),
-            icon: const Icon(
+            underline: const SizedBox.shrink(),
+            borderRadius: BorderRadius.circular(M2yCam.yaricapMenu),
+            style: textStyle,
+            icon: Icon(
               Icons.expand_more_sharp,
-              size: 20,
-            ).marginOnly(right: 15),
+              size: M2yCam.ikonOrta,
+              color: enabled
+                  ? M2yCam.ikincil(context)
+                  : disabledTextColor(context, enabled),
+            ).marginOnly(right: M2yCam.boslukSm),
             onChanged: enabled
                 ? (String? newValue) {
                     if (newValue != null && newValue != ref.value) {
@@ -3794,13 +3801,13 @@ class ComboBox extends StatelessWidget {
                 value: value,
                 child: Text(
                   value,
-                  style: const TextStyle(fontSize: 15),
+                  style: textStyle,
                   overflow: TextOverflow.ellipsis,
-                ).marginOnly(left: 15),
+                ).marginOnly(left: M2yCam.boslukMd),
               );
             }).toList(),
           )),
-    ).marginOnly(bottom: 5);
+    );
   }
 }
 

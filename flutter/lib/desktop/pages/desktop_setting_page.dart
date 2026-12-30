@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/common/widgets/m2y_ayar.dart';
 import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -28,18 +29,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
 
-const double _kTabWidth = 200;
-const double _kTabHeight = 36;
-const double _kCardFixedWidth = 540;
-const double _kCardLeftMargin = 15;
-const double _kContentHMargin = 15;
-const double _kContentHSubMargin = _kContentHMargin + 33;
-const double _kCheckBoxLeftMargin = 10;
-const double _kRadioLeftMargin = 10;
-const double _kListViewBottomMargin = 15;
-const double _kTitleFontSize = 17;
-const double _kContentFontSize = 15;
-const Color _accentColor = MyTheme.accent;
+const double _kTabWidth = M2yCam.yanPanelGenisligi;
 const String _kSettingPageControllerTag = 'settingPageController';
 const String _kSettingPageTabKeyTag = 'settingPageTabKey';
 
@@ -292,14 +282,11 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
               ],
             ),
           ),
-          const VerticalDivider(width: 1),
           Expanded(
-            child: Container(
-              child: PageView(
-                controller: controller,
-                physics: NeverScrollableScrollPhysics(),
-                children: _children(),
-              ),
+            child: PageView(
+              controller: controller,
+              physics: const NeverScrollableScrollPhysics(),
+              children: _children(),
             ),
           )
         ],
@@ -311,10 +298,12 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
     final settingsText = Text(
       translate('Settings'),
       textAlign: TextAlign.left,
-      style: const TextStyle(
-        color: _accentColor,
-        fontSize: _kTitleFontSize,
-        fontWeight: FontWeight.w400,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: M2yCam.metin(context),
+        fontSize: M2yCam.yaziBaslik,
+        fontWeight: FontWeight.w600,
       ),
     );
     return Row(
@@ -326,22 +315,30 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
                 Navigator.pop(context);
               }
             },
-            icon: Icon(Icons.arrow_back),
-          ).marginOnly(left: 5),
+            icon: const Icon(Icons.arrow_back),
+          ).marginOnly(left: M2yCam.boslukXs),
         if (isWeb)
-          SizedBox(
-            height: 62,
-            child: Align(
-              alignment: Alignment.center,
+          Expanded(
+            child: SizedBox(
+              height: M2yCam.webBaslikYuksekligi,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: settingsText,
+              ),
+            ).marginOnly(left: M2yCam.boslukSm),
+          ),
+        if (!isWeb)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(
+                left: M2yCam.boslukLg,
+                right: M2yCam.boslukMd,
+                top: M2yCam.boslukMd,
+                bottom: M2yCam.boslukSm,
+              ),
               child: settingsText,
             ),
-          ).marginOnly(left: 20),
-        if (!isWeb)
-          SizedBox(
-            height: 62,
-            child: settingsText,
-          ).marginOnly(left: 20, top: 10),
-        const Spacer(),
+          ),
       ],
     );
   }
@@ -357,40 +354,20 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget _listItem({required _TabInfo tab}) {
     return Obx(() {
       bool selected = tab.key == selectedTab.value;
-      return SizedBox(
-        width: _kTabWidth,
-        height: _kTabHeight,
-        child: InkWell(
-          onTap: () {
-            if (selectedTab.value != tab.key) {
-              int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
-              if (index == -1) {
-                return;
-              }
-              controller.jumpToPage(index);
+      return M2yAyarSekmesi(
+        secili: selected,
+        simge: selected ? tab.selected : tab.unselected,
+        etiket: translate(tab.label),
+        onTap: () {
+          if (selectedTab.value != tab.key) {
+            int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
+            if (index == -1) {
+              return;
             }
-            selectedTab.value = tab.key;
-          },
-          child: Row(children: [
-            Container(
-              width: 4,
-              height: _kTabHeight * 0.7,
-              color: selected ? _accentColor : null,
-            ),
-            Icon(
-              selected ? tab.selected : tab.unselected,
-              color: selected ? _accentColor : null,
-              size: 20,
-            ).marginOnly(left: 13, right: 10),
-            Text(
-              translate(tab.label),
-              style: TextStyle(
-                  color: selected ? _accentColor : null,
-                  fontWeight: FontWeight.w400,
-                  fontSize: _kContentFontSize),
-            ),
-          ]),
-        ),
+            controller.jumpToPage(index);
+          }
+          selectedTab.value = tab.key;
+        },
       );
     });
   }
@@ -417,16 +394,19 @@ class _GeneralState extends State<_General> {
     return ListView(
       controller: scrollController,
       children: [
-        if (!isWeb) service(),
-        theme(),
-        _Card(title: 'Language', children: [language()]),
+        _SatirKart([
+          if (!isWeb) service(),
+          theme(),
+          _Satir('Language',
+              SizedBox(width: M2yCam.ayarDropdownKisa, child: language())),
+          if (!isWeb) audio(context),
+        ]),
         if (!isWeb) hwcodec(),
-        if (!isWeb) audio(context),
         if (!isWeb) record(context),
         if (!isWeb) WaylandCard(),
         other()
       ],
-    ).marginOnly(bottom: _kListViewBottomMargin);
+    ).marginOnly(bottom: M2yCam.boslukLg);
   }
 
   Widget theme() {
@@ -437,24 +417,18 @@ class _GeneralState extends State<_General> {
     }
 
     final isOptFixed = isOptionFixed(kCommConfKeyTheme);
-    // Uc kisa secenek tek satirda; _Radio kendi icinde Expanded kullanir.
-    return _Card(title: 'Theme', children: [
-      Row(children: [
-        for (final (value, label) in [
-          ('light', 'Light'),
-          ('dark', 'Dark'),
-          ('system', 'Follow System'),
-        ])
-          Expanded(
-            child: _Radio<String>(context,
-                value: value,
-                groupValue: current,
-                label: label,
-                autoNewLine: false,
-                onChanged: isOptFixed ? null : onChanged),
-          ),
-      ]),
-    ]);
+    return _Satir(
+      'Theme',
+      M2yParcaliSecici(
+        secenekler: {
+          'light': translate('Light'),
+          'dark': translate('Dark'),
+          'system': translate('Follow System'),
+        },
+        secili: current,
+        onChanged: isOptFixed ? null : onChanged,
+      ),
+    );
   }
 
   Widget service() {
@@ -470,7 +444,8 @@ class _GeneralState extends State<_General> {
         return const Offstage();
       }
 
-      return _Card(title: 'Service', children: [
+      return _Satir(
+        'Service',
         _Button(serviceStop.value ? 'Start' : 'Stop', () {
           () async {
             serviceBtnEnabled.value = false;
@@ -480,8 +455,8 @@ class _GeneralState extends State<_General> {
               serviceBtnEnabled.value = true;
             });
           }();
-        }, enabled: serviceBtnEnabled.value)
-      ]);
+        }, enabled: serviceBtnEnabled.value),
+      );
     });
   }
 
@@ -567,8 +542,7 @@ class _GeneralState extends State<_General> {
           context,
           'Sistem başlangıcında otomatik çalıştır',
           'm2y-autostart',
-          optGetter: () =>
-              bind.mainGetLocalOption(key: 'm2y-autostart') != 'N',
+          optGetter: () => bind.mainGetLocalOption(key: 'm2y-autostart') != 'N',
           optSetter: (k, v) async =>
               await bind.mainSetCommon(key: k, value: v ? 'Y' : 'N'),
         ),
@@ -653,15 +627,18 @@ class _GeneralState extends State<_General> {
     if (mainGetLocalBoolOptionSync(kOptionAllowMonitorSwitchMainToolbar)) {
       children.add(KeyedSubtree(
         key: _minToolbarOptionKey,
-        child: _OptionCheckBox(
-          context,
-          'Show on the minimized toolbar',
-          kOptionAllowMonitorSwitchMinToolbar,
-          isServer: false,
-          update: (_) {
-            reloadAllWindows();
-          },
-        ).marginOnly(left: _kCheckBoxLeftMargin * 3),
+        child: Padding(
+          padding: const EdgeInsets.only(left: M2yCam.boslukLg),
+          child: _OptionCheckBox(
+            context,
+            'Show on the minimized toolbar',
+            kOptionAllowMonitorSwitchMinToolbar,
+            isServer: false,
+            update: (_) {
+              reloadAllWindows();
+            },
+          ),
+        ),
       ));
     }
     return _Card(title: 'Other', children: children);
@@ -678,27 +655,22 @@ class _GeneralState extends State<_General> {
     }(), hasData: (data) {
       if (data is bool && data == true) {
         bool value = mainGetBoolOptionSync(kOptionAllowRemoveWallpaper);
-        return Row(
-          children: [
-            Flexible(
-              child: _OptionCheckBox(
-                context,
-                'Remove wallpaper during incoming sessions',
-                kOptionAllowRemoveWallpaper,
-                update: (bool v) {
-                  setState(() {});
-                },
-              ),
-            ),
-            if (value)
-              _CountDownButton(
-                text: 'Test',
-                second: 5,
-                onPressed: () {
-                  bind.mainTestWallpaper(second: 5);
-                },
-              )
-          ],
+        return _OptionCheckBox(
+          context,
+          'Remove wallpaper during incoming sessions',
+          kOptionAllowRemoveWallpaper,
+          update: (bool v) {
+            setState(() {});
+          },
+          ara: value
+              ? _CountDownButton(
+                  text: 'Test',
+                  second: 5,
+                  onPressed: () {
+                    bind.mainTestWallpaper(second: 5);
+                  },
+                )
+              : null,
         );
       }
 
@@ -732,16 +704,19 @@ class _GeneralState extends State<_General> {
     }
 
     builder(devices, currentDevice, setDevice) {
-      final child = ComboBox(
-        keys: devices,
-        values: devices,
-        initialKey: currentDevice,
-        onChanged: (key) async {
-          setDevice(key);
-          setState(() {});
-        },
-      ).marginOnly(left: _kContentHMargin);
-      return _Card(title: 'Audio Input Device', children: [child]);
+      final child = SizedBox(
+        width: M2yCam.ayarDropdownUzun,
+        child: ComboBox(
+          keys: devices,
+          values: devices,
+          initialKey: currentDevice,
+          onChanged: (key) async {
+            setDevice(key);
+            setState(() {});
+          },
+        ),
+      );
+      return _Satir('Audio Input Device', child);
     }
 
     return AudioInput(builder: builder, isCm: false, isVoiceCall: false);
@@ -768,6 +743,10 @@ class _GeneralState extends State<_General> {
       String root_dir = map['root_dir']!;
       bool root_dir_exists = map['root_dir_exists']!;
       bool user_dir_exists = map['user_dir_exists']!;
+      final dirTextStyle = TextStyle(
+        fontSize: M2yCam.yaziGovde,
+        color: M2yCam.metin(context),
+      );
       return _Card(title: 'Recording', children: [
         if (!bind.isOutgoingOnly())
           _OptionCheckBox(context, 'Automatically record incoming sessions',
@@ -777,69 +756,85 @@ class _GeneralState extends State<_General> {
               kOptionAllowAutoRecordOutgoing,
               isServer: false),
         if (showRootDir && !bind.isOutgoingOnly())
-          Row(
-            children: [
-              Text(
-                  '${translate(bind.isIncomingOnly() ? "Directory" : "Incoming")}:'),
-              Expanded(
-                child: GestureDetector(
-                    onTap: root_dir_exists
-                        ? () => launchUrl(Uri.file(root_dir))
-                        : null,
-                    child: Text(
-                      root_dir,
-                      softWrap: true,
-                      style: root_dir_exists
-                          ? const TextStyle(
-                              decoration: TextDecoration.underline)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: M2yCam.boslukSm,
+              vertical: M2yCam.boslukXs,
+            ),
+            child: Row(
+              children: [
+                Text(
+                  '${translate(bind.isIncomingOnly() ? "Directory" : "Incoming")}:',
+                  style: dirTextStyle,
+                ),
+                Expanded(
+                  child: GestureDetector(
+                      onTap: root_dir_exists
+                          ? () => launchUrl(Uri.file(root_dir))
                           : null,
-                    )).marginOnly(left: 10),
-              ),
-            ],
-          ).marginOnly(left: _kContentHMargin),
+                      child: Text(
+                        root_dir,
+                        softWrap: true,
+                        style: root_dir_exists
+                            ? dirTextStyle.copyWith(
+                                decoration: TextDecoration.underline)
+                            : dirTextStyle,
+                      )).marginOnly(left: M2yCam.boslukSm),
+                ),
+              ],
+            ),
+          ),
         if (!(showRootDir && bind.isIncomingOnly()))
-          Row(
-            children: [
-              Text(
-                  '${translate((showRootDir && !bind.isOutgoingOnly()) ? "Outgoing" : "Directory")}:'),
-              Expanded(
-                child: GestureDetector(
-                    onTap: user_dir_exists
-                        ? () => launchUrl(Uri.file(user_dir))
-                        : null,
-                    child: Text(
-                      user_dir,
-                      softWrap: true,
-                      style: user_dir_exists
-                          ? const TextStyle(
-                              decoration: TextDecoration.underline)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: M2yCam.boslukSm,
+              vertical: M2yCam.boslukXs,
+            ),
+            child: Row(
+              children: [
+                Text(
+                  '${translate((showRootDir && !bind.isOutgoingOnly()) ? "Outgoing" : "Directory")}:',
+                  style: dirTextStyle,
+                ),
+                Expanded(
+                  child: GestureDetector(
+                      onTap: user_dir_exists
+                          ? () => launchUrl(Uri.file(user_dir))
                           : null,
-                    )).marginOnly(left: 10),
-              ),
-              ElevatedButton(
-                      onPressed: isOptionFixed(kOptionVideoSaveDirectory)
-                          ? null
-                          : () async {
-                              String? initialDirectory;
-                              if (await Directory.fromUri(
-                                      Uri.directory(user_dir))
-                                  .exists()) {
-                                initialDirectory = user_dir;
-                              }
-                              String? selectedDirectory =
-                                  await FilePicker.platform.getDirectoryPath(
-                                      initialDirectory: initialDirectory);
-                              if (selectedDirectory != null) {
-                                await bind.mainSetLocalOption(
-                                    key: kOptionVideoSaveDirectory,
-                                    value: selectedDirectory);
-                                setState(() {});
-                              }
-                            },
-                      child: Text(translate('Change')))
-                  .marginOnly(left: 5),
-            ],
-          ).marginOnly(left: _kContentHMargin),
+                      child: Text(
+                        user_dir,
+                        softWrap: true,
+                        style: user_dir_exists
+                            ? dirTextStyle.copyWith(
+                                decoration: TextDecoration.underline)
+                            : dirTextStyle,
+                      )).marginOnly(left: M2yCam.boslukSm),
+                ),
+                ElevatedButton(
+                  style: _ayarDugmeStili(),
+                  onPressed: isOptionFixed(kOptionVideoSaveDirectory)
+                      ? null
+                      : () async {
+                          String? initialDirectory;
+                          if (await Directory.fromUri(Uri.directory(user_dir))
+                              .exists()) {
+                            initialDirectory = user_dir;
+                          }
+                          String? selectedDirectory = await FilePicker.platform
+                              .getDirectoryPath(
+                                  initialDirectory: initialDirectory);
+                          if (selectedDirectory != null) {
+                            await bind.mainSetLocalOption(
+                                key: kOptionVideoSaveDirectory,
+                                value: selectedDirectory);
+                            setState(() {});
+                          }
+                        },
+                  child: Text(translate('Change')),
+                ).marginOnly(left: M2yCam.boslukSm),
+              ],
+            ),
+          ),
       ]);
     });
   }
@@ -872,7 +867,7 @@ class _GeneralState extends State<_General> {
           if (!isWeb) bind.mainChangeLanguage(lang: key);
         },
         enabled: !isOptFixed,
-      ).marginOnly(left: _kContentHMargin);
+      );
     });
   }
 }
@@ -919,7 +914,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               ]),
             ),
           ],
-        )).marginOnly(bottom: _kListViewBottomMargin);
+        )).marginOnly(bottom: M2yCam.boslukLg);
   }
 
   Widget tfa() {
@@ -944,27 +939,15 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
         }
       }
 
-      final tfa = GestureDetector(
-        child: InkWell(
-          child: Obx(() => Row(
-                children: [
-                  Checkbox(
-                          value: has2fa.value,
-                          onChanged: enabled ? onChanged : null)
-                      .marginOnly(right: 5),
-                  Expanded(
-                      child: Text(
-                    translate('enable-2fa-title'),
-                    style:
-                        TextStyle(color: disabledTextColor(context, enabled)),
-                  ))
-                ],
-              )),
-        ),
-        onTap: () {
-          onChanged(!has2fa.value);
-        },
-      ).marginOnly(left: _kCheckBoxLeftMargin);
+      final tfa = Obx(() => M2yAyarSatiri(
+            etiket: translate('enable-2fa-title'),
+            etkin: enabled,
+            onTap: enabled ? () => onChanged(!has2fa.value) : null,
+            denetim: M2yAnahtar(
+              value: has2fa.value,
+              onChanged: enabled ? onChanged : null,
+            ),
+          ));
       if (!has2fa.value) {
         return tfa;
       }
@@ -984,36 +967,30 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
         }
       }
 
-      final bot = GestureDetector(
+      final bot = Padding(
+        padding: const EdgeInsets.only(left: M2yCam.boslukLg),
         child: Tooltip(
-          waitDuration: Duration(milliseconds: 300),
+          waitDuration: const Duration(milliseconds: 300),
           message: translate("enable-bot-tip"),
-          child: InkWell(
-              child: Obx(() => Row(
-                    children: [
-                      Checkbox(
-                              value: hasBot.value,
-                              onChanged: enabled ? onChangedBot : null)
-                          .marginOnly(right: 5),
-                      Expanded(
-                          child: Text(
-                        translate('Telegram bot'),
-                        style: TextStyle(
-                            color: disabledTextColor(context, enabled)),
-                      ))
-                    ],
-                  ))),
+          child: Obx(() => M2yAyarSatiri(
+                etiket: translate('Telegram bot'),
+                etkin: enabled,
+                onTap: enabled ? () => onChangedBot(!hasBot.value) : null,
+                denetim: M2yAnahtar(
+                  value: hasBot.value,
+                  onChanged: enabled ? onChangedBot : null,
+                ),
+              )),
         ),
-        onTap: () {
-          onChangedBot(!hasBot.value);
-        },
-      ).marginOnly(left: _kCheckBoxLeftMargin + 30);
+      );
 
-      final trust = Row(
-        children: [
-          Flexible(
-            child: Tooltip(
-              waitDuration: Duration(milliseconds: 300),
+      final trust = Padding(
+        padding: const EdgeInsets.only(left: M2yCam.boslukLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Tooltip(
+              waitDuration: const Duration(milliseconds: 300),
               message: translate("enable-trusted-devices-tip"),
               child: _OptionCheckBox(context, "Enable trusted devices",
                   kOptionEnableTrustedDevices,
@@ -1021,19 +998,28 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                 setState(() {});
               }),
             ),
-          ),
-          if (mainGetBoolOptionSync(kOptionEnableTrustedDevices))
-            ElevatedButton(
-                onPressed: locked
-                    ? null
-                    : () {
-                        manageTrustedDeviceDialog();
-                      },
-                child: Text(translate('Manage trusted devices')))
-        ],
-      ).marginOnly(left: 30);
+            if (mainGetBoolOptionSync(kOptionEnableTrustedDevices))
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: M2yCam.boslukSm,
+                  top: M2yCam.boslukXs,
+                ),
+                child: ElevatedButton(
+                  style: _ayarDugmeStili(),
+                  onPressed: locked
+                      ? null
+                      : () {
+                          manageTrustedDeviceDialog();
+                        },
+                  child: Text(translate('Manage trusted devices')),
+                ),
+              ),
+          ],
+        ),
+      );
 
       return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [tfa, bot, trust],
       );
     }
@@ -1080,67 +1066,80 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
           break;
       }
 
-      return _Card(title: 'Permissions', children: [
-        ComboBox(
-            keys: [
-              defaultOptionAccessMode,
-              'full',
-              'view',
-            ],
-            values: [
-              translate('Custom'),
-              translate('Full Access'),
-              translate('Screen Share'),
-            ],
-            enabled: enabled && !isOptionFixed(kOptionAccessMode),
-            initialKey: initialKey,
-            onChanged: (mode) async {
-              await bind.mainSetOption(key: kOptionAccessMode, value: mode);
-              setState(() {});
-            }).marginOnly(left: _kContentHMargin),
-        Column(
+      return _Card(
+          title: 'Permissions',
+          yan: SizedBox(
+            width: M2yCam.ayarDropdownKisa,
+            child: ComboBox(
+                keys: [
+                  defaultOptionAccessMode,
+                  'full',
+                  'view',
+                ],
+                values: [
+                  translate('Custom'),
+                  translate('Full Access'),
+                  translate('Screen Share'),
+                ],
+                enabled: enabled && !isOptionFixed(kOptionAccessMode),
+                initialKey: initialKey,
+                onChanged: (mode) async {
+                  await bind.mainSetOption(key: kOptionAccessMode, value: mode);
+                  setState(() {});
+                }),
+          ),
           children: [
-            _OptionCheckBox(
-                context, 'Enable keyboard/mouse', kOptionEnableKeyboard,
-                enabled: enabled, fakeValue: fakeValue),
-            if (isWindows)
-              _OptionCheckBox(
-                  context, 'Enable remote printer', kOptionEnableRemotePrinter,
-                  enabled: enabled, fakeValue: fakeValue),
-            _OptionCheckBox(context, 'Enable clipboard', kOptionEnableClipboard,
-                enabled: enabled, fakeValue: fakeValue),
-            _OptionCheckBox(
-                context, 'Enable file transfer', kOptionEnableFileTransfer,
-                enabled: enabled, fakeValue: fakeValue),
-            _OptionCheckBox(context, 'Enable audio', kOptionEnableAudio,
-                enabled: enabled, fakeValue: fakeValue),
-            _OptionCheckBox(context, 'Enable camera', kOptionEnableCamera,
-                enabled: enabled, fakeValue: fakeValue),
-            _OptionCheckBox(context, 'Enable terminal', kOptionEnableTerminal,
-                enabled: enabled, fakeValue: fakeValue),
-            _OptionCheckBox(
-                context, 'Enable TCP tunneling', kOptionEnableTunnel,
-                enabled: enabled, fakeValue: fakeValue),
-            _OptionCheckBox(
-                context, 'Enable remote restart', kOptionEnableRemoteRestart,
-                enabled: enabled, fakeValue: fakeValue),
-            _OptionCheckBox(
-                context, 'Enable recording session', kOptionEnableRecordSession,
-                enabled: enabled, fakeValue: fakeValue),
-            if (isWindows)
-              _OptionCheckBox(context, 'Enable blocking user input',
-                  kOptionEnableBlockInput,
-                  enabled: enabled, fakeValue: fakeValue),
-            if (bind.mainSupportedPrivacyModeImpls() != '[]')
-              _OptionCheckBox(
-                  context, 'Enable privacy mode', kOptionEnablePrivacyMode,
-                  enabled: enabled, fakeValue: fakeValue),
-            _OptionCheckBox(context, 'Enable remote configuration modification',
-                kOptionAllowRemoteConfigModification,
-                enabled: enabled, fakeValue: fakeValue),
-          ],
-        ),
-      ]);
+            // Kısa anahtarlar yer varsa iki sütunda dizilir.
+            M2ySecenekIzgara(
+              enAz: M2yCam.ayarAnahtarMinGenislik,
+              enCok: 2,
+              ogeler: [
+                _OptionCheckBox(
+                    context, 'Enable keyboard/mouse', kOptionEnableKeyboard,
+                    enabled: enabled, fakeValue: fakeValue),
+                if (isWindows)
+                  _OptionCheckBox(context, 'Enable remote printer',
+                      kOptionEnableRemotePrinter,
+                      enabled: enabled, fakeValue: fakeValue),
+                _OptionCheckBox(
+                    context, 'Enable clipboard', kOptionEnableClipboard,
+                    enabled: enabled, fakeValue: fakeValue),
+                _OptionCheckBox(
+                    context, 'Enable file transfer', kOptionEnableFileTransfer,
+                    enabled: enabled, fakeValue: fakeValue),
+                _OptionCheckBox(context, 'Enable audio', kOptionEnableAudio,
+                    enabled: enabled, fakeValue: fakeValue),
+                _OptionCheckBox(context, 'Enable camera', kOptionEnableCamera,
+                    enabled: enabled, fakeValue: fakeValue),
+                _OptionCheckBox(
+                    context, 'Enable terminal', kOptionEnableTerminal,
+                    enabled: enabled, fakeValue: fakeValue),
+                _OptionCheckBox(
+                    context, 'Enable TCP tunneling', kOptionEnableTunnel,
+                    enabled: enabled, fakeValue: fakeValue),
+                _OptionCheckBox(context, 'Enable remote restart',
+                    kOptionEnableRemoteRestart,
+                    enabled: enabled, fakeValue: fakeValue),
+                _OptionCheckBox(context, 'Enable recording session',
+                    kOptionEnableRecordSession,
+                    enabled: enabled, fakeValue: fakeValue),
+                if (isWindows)
+                  _OptionCheckBox(context, 'Enable blocking user input',
+                      kOptionEnableBlockInput,
+                      enabled: enabled, fakeValue: fakeValue),
+                if (bind.mainSupportedPrivacyModeImpls() != '[]')
+                  _OptionCheckBox(
+                      context, 'Enable privacy mode', kOptionEnablePrivacyMode,
+                      enabled: enabled, fakeValue: fakeValue),
+                _OptionCheckBox(
+                    context,
+                    'Enable remote configuration modification',
+                    kOptionAllowRemoteConfigModification,
+                    enabled: enabled,
+                    fakeValue: fakeValue),
+              ],
+            ),
+          ]);
     }
 
     return tmpWrapper();
@@ -1210,19 +1209,27 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
           List<Widget> lengthRadios = ['6', '8', '10']
               .map((value) => GestureDetector(
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Radio(
                             value: value,
                             groupValue: model.temporaryPasswordLength,
+                            visualDensity: const VisualDensity(
+                                horizontal: -4, vertical: -4),
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
                             onChanged: onChanged),
                         Text(
                           value,
                           style: TextStyle(
-                              color: disabledTextColor(
-                                  context, onChanged != null)),
+                              fontSize: M2yCam.yaziGovde,
+                              color: onChanged != null
+                                  ? M2yCam.metin(context)
+                                  : M2yCam.metin(context)
+                                      .withOpacity(M2yCam.devreDisiOpaklik)),
                         ),
                       ],
-                    ).paddingOnly(right: 10),
+                    ).paddingOnly(right: M2yCam.boslukSm),
                     onTap: () => onChanged?.call(value),
                   ))
               .toList();
@@ -1230,30 +1237,24 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
           final isOptFixedNumOTP =
               isOptionFixed(kOptionAllowNumericOneTimePassword);
           final isNumOPTChangable = !isOptFixedNumOTP && tmpEnabled && !locked;
-          final numericOneTimePassword = GestureDetector(
-            child: InkWell(
-                child: Row(
-              children: [
-                Checkbox(
-                        value: model.allowNumericOneTimePassword,
-                        onChanged: isNumOPTChangable
-                            ? (bool? v) {
-                                model.switchAllowNumericOneTimePassword();
-                              }
-                            : null)
-                    .marginOnly(right: 5),
-                Expanded(
-                    child: Text(
-                  translate('Numeric one-time password'),
-                  style: TextStyle(
-                      color: disabledTextColor(context, isNumOPTChangable)),
-                ))
-              ],
-            )),
-            onTap: isNumOPTChangable
-                ? () => model.switchAllowNumericOneTimePassword()
-                : null,
-          ).marginOnly(left: _kContentHSubMargin - 5);
+          final numericOneTimePassword = Padding(
+            padding: const EdgeInsets.only(left: M2yCam.boslukLg),
+            child: M2yAyarSatiri(
+              etiket: translate('Numeric one-time password'),
+              etkin: isNumOPTChangable,
+              onTap: isNumOPTChangable
+                  ? () => model.switchAllowNumericOneTimePassword()
+                  : null,
+              denetim: M2yAnahtar(
+                value: model.allowNumericOneTimePassword,
+                onChanged: isNumOPTChangable
+                    ? (_) {
+                        model.switchAllowNumericOneTimePassword();
+                      }
+                    : null,
+              ),
+            ),
+          );
 
           final modeKeys = <String>[
             'password',
@@ -1273,19 +1274,23 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
 
           final isApproveModeFixed = isOptionFixed(kOptionApproveMode);
           return _Card(title: 'Password', children: [
-            ComboBox(
-              enabled: !locked && !isApproveModeFixed,
-              keys: modeKeys,
-              values: modeValues,
-              initialKey: modeInitialKey,
-              onChanged: (key) => model.setApproveMode(key),
-            ).marginOnly(left: _kContentHMargin),
+            Padding(
+              padding: const EdgeInsets.only(bottom: M2yCam.boslukXs),
+              child: ComboBox(
+                enabled: !locked && !isApproveModeFixed,
+                keys: modeKeys,
+                values: modeValues,
+                initialKey: modeInitialKey,
+                onChanged: (key) => model.setApproveMode(key),
+              ),
+            ),
             if (usePassword) radios[0],
             if (usePassword)
               _SubLabeledWidget(
                   context,
                   'One-time password length',
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       ...lengthRadios,
                     ],
@@ -1332,21 +1337,15 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
     bool value = bind.mainIsShareRdp();
     return Offstage(
       offstage: !(isWindows && bind.mainIsInstalled()),
-      child: GestureDetector(
-          child: Row(
-            children: [
-              Checkbox(
-                      value: value,
-                      onChanged: enabled ? (_) => onChanged(!value) : null)
-                  .marginOnly(right: 5),
-              Expanded(
-                child: Text(translate('Enable RDP session sharing'),
-                    style:
-                        TextStyle(color: disabledTextColor(context, enabled))),
-              )
-            ],
-          ).marginOnly(left: _kCheckBoxLeftMargin),
-          onTap: enabled ? () => onChanged(!value) : null),
+      child: M2yAyarSatiri(
+        etiket: translate('Enable RDP session sharing'),
+        etkin: enabled,
+        onTap: enabled ? () => onChanged(!value) : null,
+        denetim: M2yAnahtar(
+          value: value,
+          onChanged: enabled ? onChanged : null,
+        ),
+      ),
     );
   }
 
@@ -1371,25 +1370,31 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
             child: _SubLabeledWidget(
               context,
               'Port',
-              Row(children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [
                 SizedBox(
-                  width: 95,
+                  width: M2yCam.ayarKisaGirisGenislik,
+                  height: M2yCam.kontrolYuksekligi,
                   child: TextField(
                     controller: controller,
                     enabled: enabled && !locked && !isOptFixed,
                     onChanged: (_) => applyEnabled.value = true,
+                    style: const TextStyle(fontSize: M2yCam.yaziGovde),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(
                           r'^([0-9]|[1-9]\d|[1-9]\d{2}|[1-9]\d{3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$')),
                     ],
                     decoration: const InputDecoration(
                       hintText: '21118',
-                      contentPadding:
-                          EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(
+                        vertical: M2yCam.boslukSm,
+                        horizontal: M2yCam.boslukMd,
+                      ),
                     ),
-                  ).workaroundFreezeLinuxMint().marginOnly(right: 15),
-                ),
+                  ).workaroundFreezeLinuxMint(),
+                ).marginOnly(right: M2yCam.boslukMd),
                 Obx(() => ElevatedButton(
+                      style: _ayarDugmeStili(),
                       onPressed: applyEnabled.value &&
                               enabled &&
                               !locked &&
@@ -1430,39 +1435,29 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
       }
 
       final isOptFixed = isOptionFixed(kOptionWhitelist);
-      return GestureDetector(
-        child: Tooltip(
-          message: translate('whitelist_tip'),
-          child: Obx(() => Row(
-                children: [
-                  Checkbox(
-                          value: hasWhitelist.value,
-                          onChanged: enabled && !isOptFixed ? onChanged : null)
-                      .marginOnly(right: 5),
-                  Offstage(
-                    offstage: !hasWhitelist.value,
-                    child: MouseRegion(
-                      child: const Icon(Icons.warning_amber_rounded,
-                              color: Color.fromARGB(255, 255, 204, 0))
-                          .marginOnly(right: 5),
-                      cursor: SystemMouseCursors.click,
-                    ),
-                  ),
-                  Expanded(
-                      child: Text(
-                    translate('Use IP Whitelisting'),
-                    style:
-                        TextStyle(color: disabledTextColor(context, enabled)),
-                  ))
-                ],
-              )),
-        ),
-        onTap: enabled
-            ? () {
-                onChanged(!hasWhitelist.value);
-              }
-            : null,
-      ).marginOnly(left: _kCheckBoxLeftMargin);
+      return Tooltip(
+        message: translate('whitelist_tip'),
+        child: Obx(() => M2yAyarSatiri(
+              onSimge: hasWhitelist.value
+                  ? const Icon(
+                      Icons.warning_amber_rounded,
+                      size: M2yCam.ikonOrta,
+                      color: Color.fromARGB(255, 255, 204, 0),
+                    )
+                  : null,
+              etiket: translate('Use IP Whitelisting'),
+              etkin: enabled,
+              onTap: enabled
+                  ? () {
+                      onChanged(!hasWhitelist.value);
+                    }
+                  : null,
+              denetim: M2yAnahtar(
+                value: hasWhitelist.value,
+                onChanged: enabled && !isOptFixed ? onChanged : null,
+              ),
+            )),
+      );
     }
 
     return tmpWrapper();
@@ -1482,29 +1477,17 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
           }
 
           return Tooltip(
-              message: enableHideCm ? "" : translate('hide_cm_tip'),
-              child: GestureDetector(
-                onTap:
-                    enableHideCm ? () => onHideCmChanged(!model.hideCm) : null,
-                child: Row(
-                  children: [
-                    Checkbox(
-                            value: model.hideCm,
-                            onChanged: enabled && enableHideCm
-                                ? onHideCmChanged
-                                : null)
-                        .marginOnly(right: 5),
-                    Expanded(
-                      child: Text(
-                        translate('Hide connection management window'),
-                        style: TextStyle(
-                            color: disabledTextColor(
-                                context, enabled && enableHideCm)),
-                      ),
-                    ),
-                  ],
-                ),
-              ));
+            message: enableHideCm ? "" : translate('hide_cm_tip'),
+            child: M2yAyarSatiri(
+              etiket: translate('Hide connection management window'),
+              etkin: enabled && enableHideCm,
+              onTap: enableHideCm ? () => onHideCmChanged(!model.hideCm) : null,
+              denetim: M2yAnahtar(
+                value: model.hideCm,
+                onChanged: enabled && enableHideCm ? onHideCmChanged : null,
+              ),
+            ),
+          );
         }));
   }
 
@@ -1528,25 +1511,31 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
           child: _SubLabeledWidget(
             context,
             'Timeout in minutes',
-            Row(children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
               SizedBox(
-                width: 95,
+                width: M2yCam.ayarKisaGirisGenislik,
+                height: M2yCam.kontrolYuksekligi,
                 child: TextField(
                   controller: controller,
                   enabled: enabled && !locked && !isOptFixed,
                   onChanged: (_) => applyEnabled.value = true,
+                  style: const TextStyle(fontSize: M2yCam.yaziGovde),
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(
                         r'^([0-9]|[1-9]\d|[1-9]\d{2}|[1-9]\d{3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$')),
                   ],
                   decoration: const InputDecoration(
                     hintText: '10',
-                    contentPadding:
-                        EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(
+                      vertical: M2yCam.boslukSm,
+                      horizontal: M2yCam.boslukMd,
+                    ),
                   ),
-                ).workaroundFreezeLinuxMint().marginOnly(right: 15),
-              ),
+                ).workaroundFreezeLinuxMint(),
+              ).marginOnly(right: M2yCam.boslukMd),
               Obx(() => ElevatedButton(
+                    style: _ayarDugmeStili(),
                     onPressed:
                         applyEnabled.value && enabled && !locked && !isOptFixed
                             ? () async {
@@ -1580,26 +1569,19 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
     }
 
     final isOptFixed = isOptionFixed(kOptionWhitelist);
-    return GestureDetector(
-      child: Obx(() => Row(
-            children: [
-              Checkbox(
-                      value: unlockPin.isNotEmpty,
-                      onChanged: enabled && !isOptFixed ? onChanged : null)
-                  .marginOnly(right: 5),
-              Expanded(
-                  child: Text(
-                translate('Unlock with PIN'),
-                style: TextStyle(color: disabledTextColor(context, enabled)),
-              ))
-            ],
-          )),
-      onTap: enabled
-          ? () {
-              onChanged(!unlockPin.isNotEmpty);
-            }
-          : null,
-    ).marginOnly(left: _kCheckBoxLeftMargin);
+    return Obx(() => M2yAyarSatiri(
+          etiket: translate('Unlock with PIN'),
+          etkin: enabled,
+          onTap: enabled
+              ? () {
+                  onChanged(!unlockPin.isNotEmpty);
+                }
+              : null,
+          denetim: M2yAnahtar(
+            value: unlockPin.isNotEmpty,
+            onChanged: enabled && !isOptFixed ? onChanged : null,
+          ),
+        ));
   }
 }
 
@@ -1631,7 +1613,7 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
           network(context),
         ]),
       ),
-    ]).marginOnly(bottom: _kListViewBottomMargin);
+    ]).marginOnly(bottom: M2yCam.boslukLg);
   }
 
   Widget network(BuildContext context) {
@@ -1646,157 +1628,171 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
       return Offstage();
     }
 
-    // Helper function to create network setting ListTiles
+    // Helper function to create network setting rows
     Widget listTile({
       required IconData icon,
       required String title,
       VoidCallback? onTap,
       Widget? trailing,
+      bool enabled = true,
       bool showTooltip = false,
       String tooltipMessage = '',
     }) {
+      final rowEnabled = !locked && enabled;
+      final textColor = rowEnabled
+          ? M2yCam.metin(context)
+          : M2yCam.metin(context).withOpacity(M2yCam.devreDisiOpaklik);
       final titleWidget = showTooltip
-          ? Row(
-              children: [
-                Tooltip(
-                  waitDuration: Duration(milliseconds: 1000),
-                  message: translate(tooltipMessage),
-                  child: Row(
-                    children: [
-                      Text(
-                        translate(title),
-                        style: TextStyle(fontSize: _kContentFontSize),
+          ? Tooltip(
+              waitDuration: const Duration(milliseconds: 1000),
+              message: translate(tooltipMessage),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      translate(title),
+                      style: TextStyle(
+                        fontSize: M2yCam.yaziGovde,
+                        color: textColor,
                       ),
-                      SizedBox(width: 5),
-                      Icon(
-                        Icons.help_outline,
-                        size: 14,
-                        color: Theme.of(context)
-                            .textTheme
-                            .titleLarge
-                            ?.color
-                            ?.withOpacity(0.7),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: M2yCam.boslukXs),
+                  Icon(
+                    Icons.help_outline,
+                    size: M2yCam.ikonKucuk,
+                    color: M2yCam.ikincil(context),
+                  ),
+                ],
+              ),
             )
           : Text(
               translate(title),
-              style: TextStyle(fontSize: _kContentFontSize),
+              style: TextStyle(
+                fontSize: M2yCam.yaziGovde,
+                color: textColor,
+              ),
             );
 
-      return ListTile(
-        leading: Icon(icon, color: _accentColor),
-        title: titleWidget,
-        enabled: !locked,
-        onTap: onTap,
-        trailing: trailing,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+      return M2yAyarSatiri(
+        onSimge: Icon(
+          icon,
+          size: M2yCam.ikonOrta,
+          color: rowEnabled
+              ? M2yCam.vurgu(context)
+              : M2yCam.ikincil(context).withOpacity(M2yCam.devreDisiOpaklik),
         ),
-        contentPadding: EdgeInsets.symmetric(horizontal: 16),
-        minLeadingWidth: 0,
-        horizontalTitleGap: 10,
+        etiketWidget: titleWidget,
+        etkin: rowEnabled,
+        onTap: onTap,
+        denetim: trailing ??
+            Icon(
+              Icons.chevron_right,
+              size: M2yCam.ikonOrta,
+              color: M2yCam.ikincil(context),
+            ),
       );
     }
 
-    Widget switchWidget(IconData icon, String title, String tooltipMessage,
-            String optionKey) =>
-        listTile(
-          icon: icon,
-          title: title,
-          showTooltip: true,
-          tooltipMessage: tooltipMessage,
-          trailing: Switch(
-            value: mainGetBoolOptionSync(optionKey),
-            onChanged: locked || isOptionFixed(optionKey)
-                ? null
-                : (value) {
-                    mainSetBoolOption(optionKey, value);
-                    setState(() {});
-                  },
-          ),
-        );
+    Widget switchWidget(
+        IconData icon, String title, String tooltipMessage, String optionKey) {
+      final isOptFixed = isOptionFixed(optionKey);
+      final isDisabled = locked || isOptFixed;
+      final currentVal = mainGetBoolOptionSync(optionKey);
+      toggle(bool value) {
+        mainSetBoolOption(optionKey, value);
+        setState(() {});
+      }
+
+      return listTile(
+        icon: icon,
+        title: title,
+        enabled: !isOptFixed,
+        showTooltip: true,
+        tooltipMessage: tooltipMessage,
+        onTap: isDisabled ? null : () => toggle(!currentVal),
+        trailing: M2yAnahtar(
+          value: currentVal,
+          onChanged: isDisabled ? null : toggle,
+        ),
+      );
+    }
 
     final outgoingOnly = bind.isOutgoingOnly();
 
-    final divider = const Divider(height: 1, indent: 16, endIndent: 16);
+    final divider = Divider(height: 1, color: M2yCam.icCizgi(context));
     return _Card(
       title: 'Network',
       children: [
-        Container(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!hideServer)
-                listTile(
-                  icon: Icons.dns_outlined,
-                  title: 'ID/Relay Server',
-                  onTap: () => showServerSettings(gFFI.dialogManager, setState),
-                ),
-              if (!hideProxy && !hideServer) divider,
-              if (!hideProxy)
-                listTile(
-                  icon: Icons.network_ping_outlined,
-                  title: 'Socks5/Http(s) Proxy',
-                  onTap: changeSocks5Proxy,
-                ),
-              if (!hideWebSocket && (!hideServer || !hideProxy)) divider,
-              if (!hideWebSocket)
-                switchWidget(
-                    Icons.web_asset_outlined,
-                    'Use WebSocket',
-                    '${translate('websocket_tip')}\n\n${translate('server-oss-not-support-tip')}',
-                    kOptionAllowWebSocket),
-              if (!isWeb)
-                futureBuilder(
-                  future: bind.mainIsUsingPublicServer(),
-                  hasData: (isUsingPublicServer) {
-                    if (isUsingPublicServer) {
-                      return Offstage();
-                    } else {
-                      return Column(
-                        children: [
-                          if (!hideServer || !hideProxy || !hideWebSocket)
-                            divider,
-                          switchWidget(
-                              Icons.no_encryption_outlined,
-                              'Allow insecure TLS fallback',
-                              'allow-insecure-tls-fallback-tip',
-                              kOptionAllowInsecureTLSFallback),
-                          if (!outgoingOnly) divider,
-                          if (!outgoingOnly)
-                            listTile(
-                              icon: Icons.lan_outlined,
-                              title: 'Disable UDP',
-                              showTooltip: true,
-                              tooltipMessage:
-                                  '${translate('disable-udp-tip')}\n\n${translate('server-oss-not-support-tip')}',
-                              trailing: Switch(
-                                value: bind.mainGetOptionSync(
-                                        key: kOptionDisableUdp) ==
-                                    'Y',
-                                onChanged:
-                                    locked || isOptionFixed(kOptionDisableUdp)
-                                        ? null
-                                        : (value) async {
-                                            await bind.mainSetOption(
-                                                key: kOptionDisableUdp,
-                                                value: value ? 'Y' : 'N');
-                                            setState(() {});
-                                          },
-                              ),
-                            ),
-                        ],
-                      );
-                    }
-                  },
-                ),
-            ],
+        if (!hideServer)
+          listTile(
+            icon: Icons.dns_outlined,
+            title: 'ID/Relay Server',
+            onTap: () => showServerSettings(gFFI.dialogManager, setState),
           ),
-        ),
+        if (!hideProxy && !hideServer) divider,
+        if (!hideProxy)
+          listTile(
+            icon: Icons.network_ping_outlined,
+            title: 'Socks5/Http(s) Proxy',
+            onTap: changeSocks5Proxy,
+          ),
+        if (!hideWebSocket && (!hideServer || !hideProxy)) divider,
+        if (!hideWebSocket)
+          switchWidget(
+              Icons.web_asset_outlined,
+              'Use WebSocket',
+              '${translate('websocket_tip')}\n\n${translate('server-oss-not-support-tip')}',
+              kOptionAllowWebSocket),
+        if (!isWeb)
+          futureBuilder(
+            future: bind.mainIsUsingPublicServer(),
+            hasData: (isUsingPublicServer) {
+              if (isUsingPublicServer) {
+                return Offstage();
+              } else {
+                final disableUdpFixed = isOptionFixed(kOptionDisableUdp);
+                final disableUdpDisabled = locked || disableUdpFixed;
+                final disableUdpVal =
+                    bind.mainGetOptionSync(key: kOptionDisableUdp) == 'Y';
+                toggleDisableUdp(bool value) async {
+                  await bind.mainSetOption(
+                      key: kOptionDisableUdp, value: value ? 'Y' : 'N');
+                  setState(() {});
+                }
+
+                return Column(
+                  children: [
+                    if (!hideServer || !hideProxy || !hideWebSocket) divider,
+                    switchWidget(
+                        Icons.no_encryption_outlined,
+                        'Allow insecure TLS fallback',
+                        'allow-insecure-tls-fallback-tip',
+                        kOptionAllowInsecureTLSFallback),
+                    if (!outgoingOnly) divider,
+                    if (!outgoingOnly)
+                      listTile(
+                        icon: Icons.lan_outlined,
+                        title: 'Disable UDP',
+                        enabled: !disableUdpFixed,
+                        showTooltip: true,
+                        tooltipMessage:
+                            '${translate('disable-udp-tip')}\n\n${translate('server-oss-not-support-tip')}',
+                        onTap: disableUdpDisabled
+                            ? null
+                            : () => toggleDisableUdp(!disableUdpVal),
+                        trailing: M2yAnahtar(
+                          value: disableUdpVal,
+                          onChanged:
+                              disableUdpDisabled ? null : toggleDisableUdp,
+                        ),
+                      ),
+                  ],
+                );
+              }
+            },
+          ),
       ],
     );
   }
@@ -1814,14 +1810,16 @@ class _DisplayState extends State<_Display> {
   Widget build(BuildContext context) {
     final scrollController = ScrollController();
     return ListView(controller: scrollController, children: [
-      viewStyle(context),
-      scrollStyle(context),
-      imageQuality(context),
-      codec(context),
+      _SatirKart([
+        viewStyle(context),
+        scrollStyle(context),
+        imageQuality(context),
+        codec(context),
+      ]),
       if (isDesktop) trackpadSpeed(context),
       if (!isWeb) privacyModeImpl(context),
       other(context),
-    ]).marginOnly(bottom: _kListViewBottomMargin);
+    ]).marginOnly(bottom: M2yCam.boslukLg);
   }
 
   Widget viewStyle(BuildContext context) {
@@ -1832,18 +1830,33 @@ class _DisplayState extends State<_Display> {
     }
 
     final groupValue = bind.mainGetUserDefaultOption(key: kOptionViewStyle);
-    return _Card(title: 'Default View Style', children: [
-      _Radio(context,
-          value: kRemoteViewStyleOriginal,
-          groupValue: groupValue,
-          label: 'Scale original',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: kRemoteViewStyleAdaptive,
-          groupValue: groupValue,
-          label: 'Scale adaptive',
-          onChanged: isOptFixed ? null : onChanged),
-    ]);
+    return _secimSatiri(
+      'Default View Style',
+      {
+        kRemoteViewStyleOriginal: 'Scale original',
+        kRemoteViewStyleAdaptive: 'Scale adaptive',
+      },
+      groupValue,
+      isOptFixed ? null : onChanged,
+    );
+  }
+
+  /// Etiket solda, seçenekler sağdaki açılır listede.
+  Widget _secimSatiri(String baslik, Map<String, String> secenekler,
+      String secili, Function(String)? onChanged) {
+    return _Satir(
+      baslik,
+      SizedBox(
+        width: M2yCam.ayarDropdownKisa,
+        child: ComboBox(
+          keys: secenekler.keys.toList(),
+          values: secenekler.values.map((e) => translate(e)).toList(),
+          initialKey: secili,
+          onChanged: (key) => onChanged?.call(key),
+          enabled: onChanged != null,
+        ),
+      ),
+    );
   }
 
   Widget scrollStyle(BuildContext context) {
@@ -1862,23 +1875,18 @@ class _DisplayState extends State<_Display> {
       setState(() {});
     }
 
-    return _Card(title: 'Default Scroll Style', children: [
-      _Radio(context,
-          value: kRemoteScrollStyleAuto,
-          groupValue: groupValue,
-          label: 'ScrollAuto',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: kRemoteScrollStyleBar,
-          groupValue: groupValue,
-          label: 'Scrollbar',
-          onChanged: isOptFixed ? null : onChanged),
-      if (!isWeb) ...[
-        _Radio(context,
-            value: kRemoteScrollStyleEdge,
-            groupValue: groupValue,
-            label: 'ScrollEdge',
-            onChanged: isOptFixed ? null : onChanged),
+    return Column(children: [
+      _secimSatiri(
+        'Default Scroll Style',
+        {
+          kRemoteScrollStyleAuto: 'ScrollAuto',
+          kRemoteScrollStyleBar: 'Scrollbar',
+          if (!isWeb) kRemoteScrollStyleEdge: 'ScrollEdge',
+        },
+        groupValue,
+        isOptFixed ? null : onChanged,
+      ),
+      if (!isWeb)
         Offstage(
             offstage: groupValue != kRemoteScrollStyleEdge,
             child: EdgeThicknessControl(
@@ -1889,7 +1897,6 @@ class _DisplayState extends State<_Display> {
                   ? null
                   : onEdgeScrollEdgeThicknessChanged,
             )),
-      ],
     ]);
   }
 
@@ -1902,27 +1909,18 @@ class _DisplayState extends State<_Display> {
 
     final isOptFixed = isOptionFixed(kOptionImageQuality);
     final groupValue = bind.mainGetUserDefaultOption(key: kOptionImageQuality);
-    return _Card(title: 'Default Image Quality', children: [
-      _Radio(context,
-          value: kRemoteImageQualityBest,
-          groupValue: groupValue,
-          label: 'Good image quality',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: kRemoteImageQualityBalanced,
-          groupValue: groupValue,
-          label: 'Balanced',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: kRemoteImageQualityLow,
-          groupValue: groupValue,
-          label: 'Optimize reaction time',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: kRemoteImageQualityCustom,
-          groupValue: groupValue,
-          label: 'Custom',
-          onChanged: isOptFixed ? null : onChanged),
+    return Column(children: [
+      _secimSatiri(
+        'Default Image Quality',
+        {
+          kRemoteImageQualityBest: 'Good image quality',
+          kRemoteImageQualityBalanced: 'Balanced',
+          kRemoteImageQualityLow: 'Optimize reaction time',
+          kRemoteImageQualityCustom: 'Custom',
+        },
+        groupValue,
+        isOptFixed ? null : onChanged,
+      ),
       Offstage(
         offstage: groupValue != kRemoteImageQualityCustom,
         child: customImageQualitySetting(),
@@ -1959,52 +1957,27 @@ class _DisplayState extends State<_Display> {
 
     final groupValue =
         bind.mainGetUserDefaultOption(key: kOptionCodecPreference);
-    var hwRadios = [];
+    final donanim = <String, String>{};
     final isOptFixed = isOptionFixed(kOptionCodecPreference);
     try {
       final Map codecsJson = jsonDecode(bind.mainSupportedHwdecodings());
       final h264 = codecsJson['h264'] ?? false;
       final h265 = codecsJson['h265'] ?? false;
       if (h264) {
-        hwRadios.add(_Radio(context,
-            value: 'h264',
-            groupValue: groupValue,
-            label: 'H264',
-            onChanged: isOptFixed ? null : onChanged));
+        donanim['h264'] = 'H264';
       }
       if (h265) {
-        hwRadios.add(_Radio(context,
-            value: 'h265',
-            groupValue: groupValue,
-            label: 'H265',
-            onChanged: isOptFixed ? null : onChanged));
+        donanim['h265'] = 'H265';
       }
     } catch (e) {
       debugPrint("failed to parse supported hwdecodings, err=$e");
     }
-    return _Card(title: 'Default Codec', children: [
-      _Radio(context,
-          value: 'auto',
-          groupValue: groupValue,
-          label: 'Auto',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: 'vp8',
-          groupValue: groupValue,
-          label: 'VP8',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: 'vp9',
-          groupValue: groupValue,
-          label: 'VP9',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: 'av1',
-          groupValue: groupValue,
-          label: 'AV1',
-          onChanged: isOptFixed ? null : onChanged),
-      ...hwRadios,
-    ]);
+    return _secimSatiri(
+      'Default Codec',
+      {'auto': 'Auto', 'vp8': 'VP8', 'vp9': 'VP9', 'av1': 'AV1', ...donanim},
+      groupValue,
+      isOptFixed ? null : onChanged,
+    );
   }
 
   Widget privacyModeImpl(BuildContext context) {
@@ -2055,25 +2028,27 @@ class _DisplayState extends State<_Display> {
       setState(() {});
     }
 
-    return GestureDetector(
-        child: Row(
-          children: [
-            Checkbox(
-                    value: value,
-                    onChanged: isOptFixed ? null : (_) => onChanged(!value))
-                .marginOnly(right: 5),
-            Expanded(
-              child: Text(translate(label)),
-            )
-          ],
-        ).marginOnly(left: _kCheckBoxLeftMargin),
-        onTap: isOptFixed ? null : () => onChanged(!value));
+    return M2yAyarSatiri(
+      etiket: translate(label),
+      etkin: !isOptFixed,
+      onTap: isOptFixed ? null : () => onChanged(!value),
+      denetim: M2yAnahtar(
+        value: value,
+        onChanged: isOptFixed ? null : onChanged,
+      ),
+    );
   }
 
   Widget other(BuildContext context) {
     final children =
         otherDefaultSettings().map((e) => otherRow(e.$1, e.$2)).toList();
-    return _Card(title: 'Other Default Options', children: children);
+    return _Card(title: 'Other Default Options', children: [
+      M2ySecenekIzgara(
+        enAz: M2yCam.ayarAnahtarMinGenislik,
+        enCok: 2,
+        ogeler: children,
+      ),
+    ]);
   }
 }
 
@@ -2093,7 +2068,7 @@ class _AccountState extends State<_Account> {
       children: [
         _Card(title: 'Account', children: [accountAction(), useInfo()]),
       ],
-    ).marginOnly(bottom: _kListViewBottomMargin);
+    ).marginOnly(bottom: M2yCam.boslukLg);
   }
 
   Widget accountAction() {
@@ -2111,52 +2086,56 @@ class _AccountState extends State<_Account> {
   Widget useInfo() {
     return Obx(() => Offstage(
           offstage: gFFI.userModel.userName.value.isEmpty,
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Builder(builder: (context) {
-              final avatarWidget = _buildUserAvatar();
-              return Row(
-                children: [
-                  if (avatarWidget != null) avatarWidget,
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          gFFI.userModel.displayNameOrUserName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        SelectionArea(
-                          child: Text(
-                            '@${gFFI.userModel.userName.value}',
+          child: Padding(
+            padding: const EdgeInsets.only(top: M2yCam.boslukSm),
+            child: Container(
+              padding: const EdgeInsets.all(M2yCam.boslukMd),
+              decoration: BoxDecoration(
+                color: M2yCam.girisDolgusu(context),
+                borderRadius: BorderRadius.circular(M2yCam.yaricapSatir),
+                border: Border.all(color: M2yCam.girisKenari(context)),
+              ),
+              child: Builder(builder: (context) {
+                final avatarWidget = _buildUserAvatar();
+                return Row(
+                  children: [
+                    if (avatarWidget != null) avatarWidget,
+                    const SizedBox(width: M2yCam.boslukMd),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            gFFI.userModel.displayNameOrUserName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 13,
-                              color:
-                                  Theme.of(context).textTheme.bodySmall?.color,
+                              fontSize: M2yCam.yaziBaslik,
+                              fontWeight: FontWeight.w600,
+                              color: M2yCam.metin(context),
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: M2yCam.boslukXxs),
+                          SelectionArea(
+                            child: Text(
+                              '@${gFFI.userModel.userName.value}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: M2yCam.yaziGovde,
+                                color: M2yCam.ikincil(context),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              );
-            }),
+                  ],
+                );
+              }),
+            ),
           ),
-        )).marginOnly(left: 18, top: 16);
+        ));
   }
 
   Widget? _buildUserAvatar() {
@@ -2165,7 +2144,7 @@ class _AccountState extends State<_Account> {
         bind.mainResolveAvatarUrl(avatar: gFFI.userModel.avatar.value);
     return buildAvatarWidget(
       avatar: avatar,
-      size: 44,
+      size: M2yCam.hesapAvatarBoyutu,
     );
   }
 }
@@ -2204,19 +2183,13 @@ class _CheckboxState extends State<_Checkbox> {
       });
     }
 
-    return GestureDetector(
-      child: Row(
-        children: [
-          Checkbox(
-            value: value,
-            onChanged: (_) => onChanged(!value),
-          ).marginOnly(right: 5),
-          Expanded(
-            child: Text(translate(widget.label)),
-          )
-        ],
-      ).marginOnly(left: _kCheckBoxLeftMargin),
+    return M2yAyarSatiri(
+      etiket: translate(widget.label),
       onTap: () => onChanged(!value),
+      denetim: M2yAnahtar(
+        value: value,
+        onChanged: onChanged,
+      ),
     );
   }
 }
@@ -2239,7 +2212,7 @@ class _PluginState extends State<_Plugin> {
         return ListView(
           controller: scrollController,
           children: model.plugins.map((entry) => pluginCard(entry)).toList(),
-        ).marginOnly(bottom: _kListViewBottomMargin);
+        ).marginOnly(bottom: M2yCam.boslukLg);
       }),
     );
   }
@@ -2280,26 +2253,32 @@ class __PrinterState extends State<_Printer> {
     return ListView(controller: scrollController, children: [
       outgoing(context),
       incoming(context),
-    ]).marginOnly(bottom: _kListViewBottomMargin);
+    ]).marginOnly(bottom: M2yCam.boslukLg);
   }
 
   Widget outgoing(BuildContext context) {
     final isSupportPrinterDriver =
         bind.mainGetCommonSync(key: 'is-support-printer-driver') == 'true';
+    final tipStyle = TextStyle(
+      fontSize: M2yCam.yaziGovde,
+      color: M2yCam.metin(context),
+    );
 
     Widget tipOsNotSupported() {
       return Align(
         alignment: Alignment.topLeft,
-        child: Text(translate('printer-os-requirement-tip')),
-      ).marginOnly(left: _kCardLeftMargin);
+        child: Text(translate('printer-os-requirement-tip'), style: tipStyle),
+      );
     }
 
     Widget tipClientNotInstalled() {
       return Align(
         alignment: Alignment.topLeft,
-        child:
-            Text(translate('printer-requires-installed-{$appName}-client-tip')),
-      ).marginOnly(left: _kCardLeftMargin);
+        child: Text(
+          translate('printer-requires-installed-{$appName}-client-tip'),
+          style: tipStyle,
+        ),
+      );
     }
 
     Widget tipPrinterNotInstalled() {
@@ -2312,39 +2291,44 @@ class __PrinterState extends State<_Printer> {
           failedMsg.value = evt['msg'] as String;
         }
       }, replace: true);
-      return Column(children: [
-        Obx(
-          () => failedMsg.value.isNotEmpty
-              ? Offstage()
-              : Align(
-                  alignment: Alignment.topLeft,
-                  child: Text(translate('printer-{$appName}-not-installed-tip'))
-                      .marginOnly(bottom: 10.0),
-                ),
-        ),
-        Obx(
-          () => failedMsg.value.isEmpty
-              ? Offstage()
-              : Align(
-                  alignment: Alignment.topLeft,
-                  child: Text(failedMsg.value,
-                          style: DefaultTextStyle.of(context)
-                              .style
-                              .copyWith(color: Colors.red))
-                      .marginOnly(bottom: 10.0)),
-        ),
-        _Button('Install {$appName} Printer', () {
-          failedMsg.value = '';
-          bind.mainSetCommon(key: 'install-printer', value: '');
-        })
-      ]).marginOnly(left: _kCardLeftMargin, bottom: 2.0);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Obx(
+            () => failedMsg.value.isNotEmpty
+                ? Offstage()
+                : Align(
+                    alignment: Alignment.topLeft,
+                    child: Text(
+                      translate('printer-{$appName}-not-installed-tip'),
+                      style: tipStyle,
+                    ).marginOnly(bottom: M2yCam.boslukSm),
+                  ),
+          ),
+          Obx(
+            () => failedMsg.value.isEmpty
+                ? Offstage()
+                : Align(
+                    alignment: Alignment.topLeft,
+                    child: Text(failedMsg.value,
+                            style: DefaultTextStyle.of(context)
+                                .style
+                                .copyWith(color: Colors.red))
+                        .marginOnly(bottom: M2yCam.boslukSm)),
+          ),
+          _Button('Install {$appName} Printer', () {
+            failedMsg.value = '';
+            bind.mainSetCommon(key: 'install-printer', value: '');
+          })
+        ],
+      );
     }
 
     Widget tipReady() {
       return Align(
         alignment: Alignment.topLeft,
-        child: Text(translate('printer-{$appName}-ready-tip')),
-      ).marginOnly(left: _kCardLeftMargin);
+        child: Text(translate('printer-{$appName}-ready-tip'), style: tipStyle),
+      );
     }
 
     final installed = bind.mainIsInstalled();
@@ -2391,17 +2375,24 @@ class __PrinterState extends State<_Printer> {
           label: 'use-the-selected-printer-tip',
           onChanged: onRadioChanged),
       if (printerOptions.printerNames.isNotEmpty)
-        ComboBox(
-          initialKey: printerOptions.printerName,
-          keys: printerOptions.printerNames,
-          values: printerOptions.printerNames,
-          enabled: printerOptions.action == kValuePrinterIncomingJobSelected,
-          onChanged: (value) async {
-            await bind.mainSetLocalOption(
-                key: kKeyPrinterSelected, value: value);
-            setState(() {});
-          },
-        ).marginOnly(left: 10),
+        Padding(
+          padding: const EdgeInsets.only(
+            left: M2yCam.boslukLg,
+            top: M2yCam.boslukXs,
+            bottom: M2yCam.boslukXs,
+          ),
+          child: ComboBox(
+            initialKey: printerOptions.printerName,
+            keys: printerOptions.printerNames,
+            values: printerOptions.printerNames,
+            enabled: printerOptions.action == kValuePrinterIncomingJobSelected,
+            onChanged: (value) async {
+              await bind.mainSetLocalOption(
+                  key: kKeyPrinterSelected, value: value);
+              setState(() {});
+            },
+          ),
+        ),
       _OptionCheckBox(
         context,
         'auto-print-tip',
@@ -2423,11 +2414,18 @@ class _About extends StatefulWidget {
 /// Hakkında kutusu: ürün kimliği, altyapı/telif notu (AGPL gereği korunur) ve M²Y imzası.
 /// "M²Y" tıklanınca mehmetmesut.com açılır.
 Widget _m2yHakkindaKutusu(BuildContext context, String license) {
-  final tema = Theme.of(context);
-  final kucuk = tema.textTheme.bodySmall;
-  final soluk = kucuk?.copyWith(color: kucuk.color?.withOpacity(0.7));
+  final kucuk = TextStyle(
+    fontSize: M2yCam.yaziKucuk,
+    color: M2yCam.metin(context),
+  );
+  final soluk = TextStyle(
+    fontSize: M2yCam.yaziKucuk,
+    color: M2yCam.ikincil(context),
+  );
   final baglanti = TextStyle(
-      color: tema.colorScheme.primary, decoration: TextDecoration.underline);
+    color: M2yCam.vurgu(context),
+    decoration: TextDecoration.underline,
+  );
   Widget link(String metin, String url, {TextStyle? stil}) => InkWell(
         onTap: () => launchUrlString(url),
         child: Text(metin, style: (stil ?? const TextStyle()).merge(baglanti)),
@@ -2435,12 +2433,20 @@ Widget _m2yHakkindaKutusu(BuildContext context, String license) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('M2YDesk', style: tema.textTheme.titleMedium),
+      Text(
+        'M2YDesk',
+        style: TextStyle(
+          fontSize: M2yCam.yaziBaslik,
+          fontWeight: FontWeight.w600,
+          color: M2yCam.metin(context),
+        ),
+      ),
       Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
         Text('M2Y Software · Uzaktan erişim ve destek çözümü · ', style: kucuk),
-        link('desk.mehmetmesut.com', 'https://desk.mehmetmesut.com', stil: kucuk),
+        link('desk.mehmetmesut.com', 'https://desk.mehmetmesut.com',
+            stil: kucuk),
       ]),
-      const SizedBox(height: 8),
+      const SizedBox(height: M2yCam.boslukSm),
       SelectionArea(
         child: Text(
           'Açık kaynak RustDesk altyapısı üzerine geliştirilmiştir.\n'
@@ -2449,11 +2455,20 @@ Widget _m2yHakkindaKutusu(BuildContext context, String license) {
           style: soluk,
         ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: M2yCam.boslukMd),
       Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-        const Text('Yeşil Dönüşüm Mühendisi © Creator '),
+        Text(
+          'Yeşil Dönüşüm Mühendisi © Creator ',
+          style: TextStyle(
+            fontSize: M2yCam.yaziGovde,
+            color: M2yCam.metin(context),
+          ),
+        ),
         link('M²Y', 'https://mehmetmesut.com',
-            stil: const TextStyle(fontWeight: FontWeight.w700)),
+            stil: const TextStyle(
+              fontSize: M2yCam.yaziGovde,
+              fontWeight: FontWeight.w700,
+            )),
       ]),
       Text('Mehmet Mesut YILMAZ', style: soluk),
     ],
@@ -2479,7 +2494,15 @@ class _AboutState extends State<_About> {
       final version = data['version'].toString();
       final buildDate = data['buildDate'].toString();
       final fingerprint = data['fingerprint'].toString();
-      const linkStyle = TextStyle(decoration: TextDecoration.underline);
+      final bodyStyle = TextStyle(
+        fontSize: M2yCam.yaziGovde,
+        color: M2yCam.metin(context),
+      );
+      final linkStyle = TextStyle(
+        fontSize: M2yCam.yaziGovde,
+        color: M2yCam.vurgu(context),
+        decoration: TextDecoration.underline,
+      );
       final scrollController = ScrollController();
       return SingleChildScrollView(
         controller: scrollController,
@@ -2487,44 +2510,53 @@ class _AboutState extends State<_About> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(
-                height: 8.0,
-              ),
               SelectionArea(
-                  child: Text('${translate('Version')}: $version')
-                      .marginSymmetric(vertical: 4.0)),
+                  child: Text('${translate('Version')}: $version',
+                          style: bodyStyle)
+                      .marginSymmetric(vertical: M2yCam.boslukXs)),
               SelectionArea(
-                  child: Text('${translate('Build Date')}: $buildDate')
-                      .marginSymmetric(vertical: 4.0)),
+                  child: Text('${translate('Build Date')}: $buildDate',
+                          style: bodyStyle)
+                      .marginSymmetric(vertical: M2yCam.boslukXs)),
               if (!isWeb)
                 SelectionArea(
-                    child: Text('${translate('Fingerprint')}: $fingerprint')
-                        .marginSymmetric(vertical: 4.0)),
+                    child: Text('${translate('Fingerprint')}: $fingerprint',
+                            style: bodyStyle)
+                        .marginSymmetric(vertical: M2yCam.boslukXs)),
               // M2YDesk: bağlantılar kendi sitemize; kaynak kodu bağlantısı AGPL-3.0 gereği.
               for (final b in const [
-                ('Gizlilik Politikası', 'https://desk.mehmetmesut.com/gizlilik-politikasi'),
+                (
+                  'Gizlilik Politikası',
+                  'https://desk.mehmetmesut.com/gizlilik-politikasi'
+                ),
                 ('KVKK Aydınlatma Metni', 'https://desk.mehmetmesut.com/kvkk'),
                 ('Web sitesi', 'https://desk.mehmetmesut.com'),
-                ('Kaynak kodu (AGPL-3.0)', 'https://github.com/mehmetmesut/M2YDesk'),
+                (
+                  'Kaynak kodu (AGPL-3.0)',
+                  'https://github.com/mehmetmesut/M2YDesk'
+                ),
               ])
                 InkWell(
                     onTap: () => launchUrlString(b.$2),
                     child: Text(b.$1, style: linkStyle)
-                        .marginSymmetric(vertical: 4.0)),
+                        .marginSymmetric(vertical: M2yCam.boslukXs)),
               // Sade bilgi kutusu (renkli pano yerine): kaynak ve telif, altta M²Y imzası.
               Container(
                 decoration: BoxDecoration(
-                  border: Border.all(color: Theme.of(context).dividerColor),
-                  borderRadius: BorderRadius.circular(6),
+                  color: M2yCam.girisDolgusu(context),
+                  border: Border.all(color: M2yCam.girisKenari(context)),
+                  borderRadius: BorderRadius.circular(M2yCam.yaricapSatir),
                 ),
-                padding:
-                    const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                padding: const EdgeInsets.symmetric(
+                  vertical: M2yCam.ayarKartDikeyDolgu,
+                  horizontal: M2yCam.boslukMd,
+                ),
                 child: _m2yHakkindaKutusu(context, license),
-              ).marginSymmetric(vertical: 8.0)
+              ).marginSymmetric(vertical: M2yCam.boslukSm)
             ],
-          ).marginOnly(left: _kContentHMargin)
+          )
         ]),
-      );
+      ).marginOnly(bottom: M2yCam.boslukLg);
     });
   }
 }
@@ -2533,46 +2565,119 @@ class _AboutState extends State<_About> {
 
 //#region components
 
+Widget _ayarKapsayici(Widget child) {
+  return Align(
+    alignment: Alignment.topLeft,
+    child: Padding(
+      padding: const EdgeInsets.only(
+        left: M2yCam.boslukMd,
+        right: M2yCam.boslukMd,
+        top: M2yCam.boslukSm,
+      ),
+      child: ConstrainedBox(
+        constraints:
+            const BoxConstraints(maxWidth: M2yCam.ayarKartMaksGenislik),
+        child: SizedBox(width: double.infinity, child: child),
+      ),
+    ),
+  );
+}
+
+ButtonStyle _ayarDugmeStili([ButtonStyle? ekStil]) {
+  final temel = ElevatedButton.styleFrom(
+    minimumSize: const Size(0, M2yCam.ayarDugmeYuksekligi),
+    maximumSize: const Size(double.infinity, M2yCam.ayarDugmeYuksekligi),
+    padding: const EdgeInsets.symmetric(horizontal: M2yCam.ayarDugmeYatayDolgu),
+    textStyle: TextStyle(
+        fontFamily: kM2yFontFamily,
+        fontFamilyFallback: kM2yFontFallback,
+        fontSize: M2yCam.yaziGovde),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    visualDensity: VisualDensity.compact,
+  );
+  return ekStil == null ? temel : ekStil.merge(temel);
+}
+
+/// Başlıksız kart: her satırda etiket solda, denetim sağda.
 // ignore: non_constant_identifier_names
-Widget _Card(
-    {required String title,
-    required List<Widget> children,
-    List<Widget>? title_suffix}) {
-  return Row(
-    children: [
-      Flexible(
-        child: SizedBox(
-          width: _kCardFixedWidth,
-          child: Builder(
-              builder: (context) => Card(
-            color: M2yCam.yuzey(context),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(M2yCam.yaricapKart),
-                side: BorderSide(color: M2yCam.girisKenari(context))),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                        child: Text(
-                      translate(title),
-                      textAlign: TextAlign.start,
-                      style: const TextStyle(
-                        fontSize: _kTitleFontSize,
-                      ),
-                    )),
-                    ...?title_suffix
-                  ],
-                ).marginOnly(left: _kContentHMargin, top: 8, bottom: 4),
-                ...children
-                    .map((e) => e.marginOnly(top: 4, right: _kContentHMargin)),
-              ],
-            ).marginOnly(bottom: 8),
-          )).marginOnly(left: _kCardLeftMargin, top: 8),
+Widget _SatirKart(List<Widget> satirlar) => _ayarKapsayici(
+      Builder(
+        builder: (context) => Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: M2yCam.boslukXs,
+            vertical: M2yCam.boslukXs,
+          ),
+          decoration: M2yCam.yuzeyDekor(
+            context,
+            radius: M2yCam.yaricapAyarKart,
+          ).copyWith(boxShadow: M2yCam.kabartma(context)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: satirlar),
         ),
       ),
-    ],
+    );
+
+// ignore: non_constant_identifier_names
+Widget _Satir(String baslik, Widget denetim) =>
+    M2yAyarSatiri(etiket: translate(baslik), denetim: denetim);
+
+// ignore: non_constant_identifier_names
+Widget _Card({
+  required String title,
+  List<Widget> children = const [],
+  List<Widget>? title_suffix,
+  Widget? yan,
+}) {
+  return _ayarKapsayici(
+    Builder(
+      builder: (context) => Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: M2yCam.ayarKartYatayDolgu,
+          vertical: M2yCam.ayarKartDikeyDolgu,
+        ),
+        decoration: M2yCam.yuzeyDekor(
+          context,
+          radius: M2yCam.yaricapAyarKart,
+        ).copyWith(boxShadow: M2yCam.kabartma(context)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(
+                bottom: children.isNotEmpty ? M2yCam.boslukXs : 0,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Text(
+                      translate(title),
+                      textAlign: TextAlign.start,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: M2yCam.yaziGovde,
+                        fontWeight: FontWeight.w600,
+                        color: M2yCam.ikincil(context),
+                      ),
+                    ),
+                  ),
+                  ...?title_suffix,
+                  if (yan != null) ...[
+                    const SizedBox(width: M2yCam.boslukMd),
+                    yan,
+                  ],
+                ],
+              ),
+            ),
+            for (int i = 0; i < children.length; i++) ...[
+              if (i > 0) const SizedBox(height: M2yCam.boslukXxs),
+              children[i],
+            ],
+          ],
+        ),
+      ),
+    ),
   );
 }
 
@@ -2589,6 +2694,7 @@ Widget _OptionCheckBox(
   bool isServer = true,
   bool Function()? optGetter,
   Future<void> Function(String, bool)? optSetter,
+  Widget? ara,
 }) {
   getOpt() => optGetter != null
       ? optGetter()
@@ -2599,20 +2705,18 @@ Widget _OptionCheckBox(
   final isOptFixed = isOptionFixed(key);
   if (reverse) value = !value;
   var ref = value.obs;
-  onChanged(option) async {
-    if (option != null) {
-      if (reverse) option = !option;
-      final setter =
-          optSetter ?? (isServer ? mainSetBoolOption : mainSetLocalBoolOption);
-      await setter(key, option);
-      final readOption = getOpt();
-      if (reverse) {
-        ref.value = !readOption;
-      } else {
-        ref.value = readOption;
-      }
-      update?.call(readOption);
+  onChanged(bool option) async {
+    if (reverse) option = !option;
+    final setter =
+        optSetter ?? (isServer ? mainSetBoolOption : mainSetLocalBoolOption);
+    await setter(key, option);
+    final readOption = getOpt();
+    if (reverse) {
+      ref.value = !readOption;
+    } else {
+      ref.value = readOption;
     }
+    update?.call(readOption);
   }
 
   if (fakeValue != null) {
@@ -2620,31 +2724,23 @@ Widget _OptionCheckBox(
     enabled = false;
   }
 
-  return GestureDetector(
-    child: Obx(
-      () => Row(
-        children: [
-          Checkbox(
-                  value: ref.value,
-                  onChanged: enabled && !isOptFixed ? onChanged : null)
-              .marginOnly(right: 5),
-          Offstage(
-            offstage: !ref.value || checkedIcon == null,
-            child: checkedIcon?.marginOnly(right: 5),
-          ),
-          Expanded(
-              child: Text(
-            translate(label),
-            style: TextStyle(color: disabledTextColor(context, enabled)),
-          ))
-        ],
+  final etkin = enabled && !isOptFixed;
+  return Obx(
+    () => M2yAyarSatiri(
+      onSimge: ref.value && checkedIcon != null ? checkedIcon : null,
+      etiket: translate(label),
+      ara: ara,
+      etkin: etkin,
+      onTap: etkin
+          ? () {
+              onChanged(!ref.value);
+            }
+          : null,
+      denetim: M2yAnahtar(
+        value: ref.value,
+        onChanged: etkin ? onChanged : null,
       ),
-    ).marginOnly(left: _kCheckBoxLeftMargin),
-    onTap: enabled && !isOptFixed
-        ? () {
-            onChanged(!ref.value);
-          }
-        : null,
+    ),
   );
 }
 
@@ -2662,21 +2758,48 @@ Widget _Radio<T>(BuildContext context,
           }
         }
       : null;
-  return GestureDetector(
-    child: Row(
-      children: [
-        Radio<T>(value: value, groupValue: groupValue, onChanged: onChange2),
-        Expanded(
-          child: Text(translate(label),
+  final etkin = onChange2 != null;
+  return Material(
+    type: MaterialType.transparency,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(M2yCam.yaricapSatirVurgu),
+      hoverColor: M2yCam.girisDolgusu(context),
+      onTap: etkin ? () => onChange2(value) : null,
+      child: ConstrainedBox(
+        constraints:
+            const BoxConstraints(minHeight: M2yCam.radyoSatirYuksekligi),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: M2yCam.boslukXs),
+          child: Row(
+            children: [
+              Radio<T>(
+                value: value,
+                groupValue: groupValue,
+                onChanged: onChange2,
+                visualDensity:
+                    const VisualDensity(horizontal: -4, vertical: -4),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              const SizedBox(width: M2yCam.boslukXs),
+              Expanded(
+                child: Text(
+                  translate(label),
+                  maxLines: autoNewLine ? null : 1,
                   overflow: autoNewLine ? null : TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: _kContentFontSize,
-                      color: disabledTextColor(context, onChange2 != null)))
-              .marginOnly(left: 5),
+                    fontSize: M2yCam.yaziGovde,
+                    color: etkin
+                        ? M2yCam.metin(context)
+                        : M2yCam.metin(context)
+                            .withOpacity(M2yCam.devreDisiOpaklik),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-      ],
-    ).marginOnly(left: _kRadioLeftMargin),
-    onTap: () => onChange2?.call(value),
+      ),
+    ),
   );
 }
 
@@ -2814,7 +2937,7 @@ class _WaylandCardState extends State<WaylandCard> {
                   onPressed: () => gFFI.dialogManager.dismissAll())
             ]);
 
-    return Column(children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Obx(
         () => _clearShortcutsInhibitorFailedMsg.value.isEmpty
             ? Offstage()
@@ -2824,7 +2947,7 @@ class _WaylandCardState extends State<WaylandCard> {
                         style: DefaultTextStyle.of(context)
                             .style
                             .copyWith(color: Colors.red))
-                    .marginOnly(bottom: 10.0)),
+                    .marginOnly(bottom: M2yCam.boslukSm)),
       ),
       _Button(
         'Reset keyboard shortcuts permission',
@@ -2842,53 +2965,56 @@ class _WaylandCardState extends State<WaylandCard> {
 // ignore: non_constant_identifier_names
 Widget _Button(String label, Function() onPressed,
     {bool enabled = true, String? tip, ButtonStyle? style}) {
-  var button = ElevatedButton(
+  final button = ElevatedButton(
     onPressed: enabled ? onPressed : null,
+    style: _ayarDugmeStili(style),
     child: Text(
       translate(label),
-    ).marginSymmetric(horizontal: 15),
-    style: style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    ),
   );
-  StatefulWidget child;
   if (tip == null) {
-    child = button;
-  } else {
-    child = Tooltip(message: translate(tip), child: button);
+    return button;
   }
-  return Row(children: [
-    child,
-  ]).marginOnly(left: _kContentHMargin);
+  return Tooltip(message: translate(tip), child: button);
 }
 
 // ignore: non_constant_identifier_names
 Widget _SubButton(String label, Function() onPressed, [bool enabled = true]) {
-  return Row(
-    children: [
-      ElevatedButton(
-        onPressed: enabled ? onPressed : null,
-        child: Text(
-          translate(label),
-        ).marginSymmetric(horizontal: 15),
-      ),
-    ],
-  ).marginOnly(left: _kContentHSubMargin);
+  return Padding(
+    padding: const EdgeInsets.only(left: M2yCam.boslukLg),
+    child: _Button(label, onPressed, enabled: enabled),
+  );
 }
 
 // ignore: non_constant_identifier_names
 Widget _SubLabeledWidget(BuildContext context, String label, Widget child,
     {bool enabled = true}) {
-  return Row(
-    children: [
-      Text(
-        '${translate(label)}: ',
-        style: TextStyle(color: disabledTextColor(context, enabled)),
-      ),
-      SizedBox(
-        width: 10,
-      ),
-      child,
-    ],
-  ).marginOnly(left: _kContentHSubMargin);
+  return Padding(
+    padding: const EdgeInsets.only(
+      left: M2yCam.boslukLg,
+      top: M2yCam.boslukXs,
+      bottom: M2yCam.boslukXs,
+    ),
+    child: Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: M2yCam.boslukSm,
+      runSpacing: M2yCam.boslukXs,
+      children: [
+        Text(
+          '${translate(label)}:',
+          style: TextStyle(
+            fontSize: M2yCam.yaziGovde,
+            color: enabled
+                ? M2yCam.metin(context)
+                : M2yCam.metin(context).withOpacity(M2yCam.devreDisiOpaklik),
+          ),
+        ),
+        child,
+      ],
+    ),
+  );
 }
 
 Widget _lock(
@@ -2897,42 +3023,44 @@ Widget _lock(
   Function() onUnlock,
 ) {
   return Offstage(
-      offstage: !locked,
-      child: Row(
-        children: [
-          Flexible(
-            child: SizedBox(
-              width: _kCardFixedWidth,
-              child: Card(
-                child: ElevatedButton(
-                  child: SizedBox(
-                      height: 25,
-                      child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.security_sharp,
-                              size: 20,
-                            ),
-                            Text(translate(label)).marginOnly(left: 5),
-                          ]).marginSymmetric(vertical: 2)),
-                  onPressed: () async {
-                    final unlockPin = bind.mainGetUnlockPin();
-                    if (unlockPin.isEmpty || isUnlockPinDisabled()) {
-                      bool checked = await callMainCheckSuperUserPermission();
-                      if (checked) {
-                        onUnlock();
-                      }
-                    } else {
-                      checkUnlockPinDialog(unlockPin, onUnlock);
-                    }
-                  },
-                ).marginSymmetric(horizontal: 2, vertical: 4),
-              ).marginOnly(left: _kCardLeftMargin),
-            ).marginOnly(top: 10),
+    offstage: !locked,
+    child: _ayarKapsayici(
+      SizedBox(
+        height: M2yCam.ayarDugmeYuksekligi,
+        child: ElevatedButton(
+          style: _ayarDugmeStili(),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.security_sharp,
+                size: M2yCam.ikonOrta,
+              ),
+              const SizedBox(width: M2yCam.boslukXs),
+              Flexible(
+                child: Text(
+                  translate(label),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
-        ],
-      ));
+          onPressed: () async {
+            final unlockPin = bind.mainGetUnlockPin();
+            if (unlockPin.isEmpty || isUnlockPinDisabled()) {
+              bool checked = await callMainCheckSuperUserPermission();
+              if (checked) {
+                onUnlock();
+              }
+            } else {
+              checkUnlockPinDialog(unlockPin, onUnlock);
+            }
+          },
+        ),
+      ),
+    ),
+  );
 }
 
 _LabeledTextField(
@@ -3026,6 +3154,7 @@ class _CountDownButtonState extends State<_CountDownButton> {
   @override
   Widget build(BuildContext context) {
     return ElevatedButton(
+      style: _ayarDugmeStili(),
       onPressed: _isButtonDisabled
           ? null
           : () {

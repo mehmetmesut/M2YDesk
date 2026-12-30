@@ -415,7 +415,7 @@ class _ConnectionPageState extends State<ConnectionPage>
       ) {
         updateTextAndPreserveSelection(
             fieldTextEditingController, _idController.text);
-        return Obx(() => TextField(
+        final alan = Obx(() => TextField(
               autocorrect: false,
               enableSuggestions: false,
               keyboardType: TextInputType.visiblePassword,
@@ -423,16 +423,20 @@ class _ConnectionPageState extends State<ConnectionPage>
               style: TextStyle(
                 fontFamily: isDesktopFull ? null : 'WorkSans',
                 fontSize: isDesktopFull ? M2yCam.yaziBaslik : 20,
-                height: 1.2,
+                height: isDesktopFull ? null : 1.2,
               ),
               textAlignVertical: TextAlignVertical.center,
               maxLines: 1,
               cursorColor: Theme.of(context).textTheme.titleLarge?.color,
               decoration: isDesktopFull
                   ? InputDecoration(
-                      filled: true,
-                      fillColor: M2yCam.girisDolgusu(context),
-                      isDense: true,
+                      // Çerçeveyi dıştaki kap çizer; metin yüksekliğine göre küçülmez.
+                      filled: false,
+                      isCollapsed: true,
+                      contentPadding: EdgeInsets.zero,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                       counterText: '',
                       hintText: _idInputFocused.value
                           ? null
@@ -440,13 +444,6 @@ class _ConnectionPageState extends State<ConnectionPage>
                       hintStyle: TextStyle(
                         fontSize: M2yCam.yaziGovde,
                         color: M2yCam.ikincil(context),
-                      ),
-                      constraints: const BoxConstraints.tightFor(
-                        height: M2yCam.baglantiYuksekligi,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: M2yCam.boslukMd,
-                        vertical: M2yCam.boslukSm,
                       ),
                     )
                   : InputDecoration(
@@ -469,6 +466,28 @@ class _ConnectionPageState extends State<ConnectionPage>
                 onConnect();
               },
             ).workaroundFreezeLinuxMint());
+        if (!isDesktopFull) return alan;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: fieldFocusNode.requestFocus,
+          child: Obx(
+            () => Container(
+              height: M2yCam.baglantiYuksekligi,
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: M2yCam.boslukMd),
+              decoration: BoxDecoration(
+                color: M2yCam.girisDolgusu(context),
+                borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
+                border: Border.all(
+                  color: _idInputFocused.value
+                      ? M2yCam.vurgu(context)
+                      : M2yCam.girisKenari(context),
+                ),
+              ),
+              child: alan,
+            ),
+          ),
+        );
       },
       onSelected: (option) {
         setState(() {

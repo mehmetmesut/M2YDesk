@@ -58,7 +58,9 @@ class M2yCam {
   static const double kontrolYuksekligi = 32.0;
   static const double baglantiYuksekligi = 34.0;
   static const double satirYuksekligi = 32.0;
+  static const double ayarSatirYuksekligi = 28.0;
   static const double solSutunGenisligi = 196.0;
+  static const double yanPanelGenisligi = 168.0;
   static const double tabloBaslikYuksekligi = 28.0;
   static const double sekmeYuksekligi = 28.0;
   static const double sekmeYatayDolgu = 10.0;
@@ -72,6 +74,30 @@ class M2yCam {
   static const double yaziGovde = 13.0;
   static const double yaziBaslik = 15.0;
   static const double yaziDeger = 17.0;
+
+  // Ayarlar sayfası ölçüleri
+  static const double boslukXxs = 2.0;
+  static const double yaricapAyarKart = 16.0;
+  static const double yaricapSatirVurgu = 8.0;
+  static const double ayarKartMaksGenislik = 720.0;
+  static const double ayarKartYatayDolgu = 14.0;
+  static const double ayarKartDikeyDolgu = 10.0;
+  static const double ayarDugmeYuksekligi = 30.0;
+  static const double ayarDugmeYatayDolgu = 14.0;
+  static const double radyoSatirYuksekligi = 30.0;
+  static const double ayarSecenekMinGenislik = 170.0;
+  static const double ayarAnahtarMinGenislik = 240.0;
+  static const double ayarDropdownKisa = 220.0;
+  static const double ayarDropdownUzun = 260.0;
+  static const double ayarKisaGirisGenislik = 95.0;
+  static const double webBaslikYuksekligi = 62.0;
+  static const double hesapAvatarBoyutu = 44.0;
+  static const double anahtarGenislik = 34.0;
+  static const double anahtarYukseklik = 18.0;
+  static const double anahtarTop = 14.0;
+  static const double vurguDolguOpaklik = 0.14;
+  static const double devreDisiOpaklik = 0.45;
+  static const Duration anahtarSure = Duration(milliseconds: 120);
 
   static const double golgeBulaniklik = 16.0;
   static const Offset golgeKayma = Offset(0, 4);

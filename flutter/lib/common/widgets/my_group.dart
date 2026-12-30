@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
 import 'package:flutter_hbb/common/hbbs/hbbs.dart';
 import 'package:flutter_hbb/common/widgets/login.dart';
 import 'package:flutter_hbb/common/widgets/peers_view.dart';
@@ -59,15 +60,20 @@ class _MyGroupState extends State<MyGroup> {
 
   Widget _buildLandscape() {
     return LayoutBuilder(builder: (context, constraints) {
-      // M2YDesk: sol liste e-postaları sığdıracak kadar geniş (alanın %45'i, 170–280 px).
-      final solGenislik = (constraints.maxWidth * 0.45).clamp(170.0, 280.0);
+      // M2YDesk: cihaz tablosu öncelikli; panel dar kalır, pencere büyüdükçe genişler.
+      // Kesilen ad ve e-postanın tamamı ipucunda görünür.
+      final solGenislik = (constraints.maxWidth * 0.27)
+          .clamp(M2yCam.yanPanelGenisligi, 260.0);
       return Row(
       children: [
         Container(
-          decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border:
-                  Border.all(color: Theme.of(context).colorScheme.background)),
+          // Tabloyla aynı cam yüzey ve alt hiza.
+          margin: const EdgeInsets.only(
+            right: M2yCam.boslukSm,
+            bottom: M2yCam.boslukMd,
+          ),
+          clipBehavior: Clip.antiAlias,
+          decoration: M2yCam.yuzeyDekor(context),
           child: Container(
             width: solGenislik,
             height: double.infinity,
@@ -84,7 +90,7 @@ class _MyGroupState extends State<MyGroup> {
               ],
             ),
           ),
-        ).marginOnly(right: 12.0),
+        ),
         Expanded(
           child: Align(
               alignment: Alignment.topLeft,
@@ -269,7 +275,7 @@ class _MyGroupState extends State<MyGroup> {
           ),
         );
       },
-    )).marginSymmetric(horizontal: 12).marginOnly(bottom: 6);
+    )).marginSymmetric(horizontal: 10).marginOnly(bottom: 2);
   }
 
   Widget _buildDeviceGroupItem(DeviceGroupPayload deviceGroup) {
@@ -308,7 +314,7 @@ class _MyGroupState extends State<MyGroup> {
           ),
         );
       },
-    )).marginSymmetric(horizontal: 12).marginOnly(bottom: 6);
+    )).marginSymmetric(horizontal: 10).marginOnly(bottom: 2);
   }
 
   /// Uzun ad/e-posta tek satırda kalır; kesilen kısım ipucunda görünür.
