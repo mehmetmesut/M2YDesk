@@ -29,7 +29,7 @@ import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
 
 const double _kTabWidth = 200;
-const double _kTabHeight = 42;
+const double _kTabHeight = 36;
 const double _kCardFixedWidth = 540;
 const double _kCardLeftMargin = 15;
 const double _kContentHMargin = 15;
@@ -37,7 +37,7 @@ const double _kContentHSubMargin = _kContentHMargin + 33;
 const double _kCheckBoxLeftMargin = 10;
 const double _kRadioLeftMargin = 10;
 const double _kListViewBottomMargin = 15;
-const double _kTitleFontSize = 20;
+const double _kTitleFontSize = 17;
 const double _kContentFontSize = 15;
 const Color _accentColor = MyTheme.accent;
 const String _kSettingPageControllerTag = 'settingPageController';
@@ -437,22 +437,23 @@ class _GeneralState extends State<_General> {
     }
 
     final isOptFixed = isOptionFixed(kCommConfKeyTheme);
+    // Uc kisa secenek tek satirda; _Radio kendi icinde Expanded kullanir.
     return _Card(title: 'Theme', children: [
-      _Radio<String>(context,
-          value: 'light',
-          groupValue: current,
-          label: 'Light',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio<String>(context,
-          value: 'dark',
-          groupValue: current,
-          label: 'Dark',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio<String>(context,
-          value: 'system',
-          groupValue: current,
-          label: 'Follow System',
-          onChanged: isOptFixed ? null : onChanged),
+      Row(children: [
+        for (final (value, label) in [
+          ('light', 'Light'),
+          ('dark', 'Dark'),
+          ('system', 'Follow System'),
+        ])
+          Expanded(
+            child: _Radio<String>(context,
+                value: value,
+                groupValue: current,
+                label: label,
+                autoNewLine: false,
+                onChanged: isOptFixed ? null : onChanged),
+          ),
+      ]),
     ]);
   }
 
@@ -2563,12 +2564,12 @@ Widget _Card(
                     )),
                     ...?title_suffix
                   ],
-                ).marginOnly(left: _kContentHMargin, top: 10, bottom: 10),
+                ).marginOnly(left: _kContentHMargin, top: 8, bottom: 4),
                 ...children
                     .map((e) => e.marginOnly(top: 4, right: _kContentHMargin)),
               ],
-            ).marginOnly(bottom: 10),
-          )).marginOnly(left: _kCardLeftMargin, top: 15),
+            ).marginOnly(bottom: 8),
+          )).marginOnly(left: _kCardLeftMargin, top: 8),
         ),
       ),
     ],

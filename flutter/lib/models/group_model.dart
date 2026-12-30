@@ -286,6 +286,9 @@ class GroupModel {
       Map<String, dynamic> json = jsonDecode(body);
       return json;
     } catch (e) {
+      // Sunucu ya da vekil ayakta degilken HTML hata sayfasi gelir; ham
+      // ayristirma hatasi yerine anlasilir ileti gosterilir.
+      if (statusCode >= 500) throw 'm2y-server-unreachable';
       final err = body.isNotEmpty && body.length < 128 ? body : e.toString();
       if (statusCode != 200) {
         throw 'HTTP $statusCode, $err';

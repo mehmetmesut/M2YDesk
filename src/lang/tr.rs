@@ -779,5 +779,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Waiting account auth", "Tarayıcıda girişin tamamlanması bekleniyor…"),
         ("Login account auth", "Giriş yapılıyor…"),
         ("Keyboard is remote, click to release", "Klavye uzakta, bırakmak için tıklayın"),
+        ("m2y-server-unreachable", "Sunucuya şu anda ulaşılamıyor. Birazdan yeniden deneyin."),
     ].iter().cloned().collect();
 }

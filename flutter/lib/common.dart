@@ -282,11 +282,21 @@ class MyTheme {
 
   static RadioThemeData radioTheme() {
     return RadioThemeData(
+        materialTapTargetSize: _m2yKompaktHedef,
+        visualDensity: _m2yKompaktYogunluk,
         splashRadius: (isDesktop || isWebDesktop) ? 0 : kRadialReactionRadius);
   }
 
+  // Masaustunde onay kutusu ve radyo satiri ~32 px; dokunmatikte 48 px kalir.
+  static MaterialTapTargetSize? get _m2yKompaktHedef =>
+      isDesktop ? MaterialTapTargetSize.shrinkWrap : null;
+  static VisualDensity? get _m2yKompaktYogunluk =>
+      isDesktop ? const VisualDensity(horizontal: -3, vertical: -3) : null;
+
   // Checkbox
-  static const CheckboxThemeData checkboxTheme = CheckboxThemeData(
+  static CheckboxThemeData get checkboxTheme => CheckboxThemeData(
+    materialTapTargetSize: _m2yKompaktHedef,
+    visualDensity: _m2yKompaktYogunluk,
     splashRadius: 0,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.all(
@@ -402,6 +412,9 @@ class MyTheme {
             fillColor: M2yCam.acik.girisDolgusu,
             filled: true,
             isDense: true,
+            // Giris alani ~36 px (kompakt masaustu olcusu).
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
             ),
@@ -513,6 +526,9 @@ class MyTheme {
             fillColor: M2yCam.koyu.girisDolgusu,
             filled: true,
             isDense: true,
+            // Giris alani ~36 px (kompakt masaustu olcusu).
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
             ),
