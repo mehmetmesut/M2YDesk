@@ -12,7 +12,9 @@
     "hide-server-settings": "Y",
     "hide-powered-by-me": "Y",
     "m2y-nonmember-limit": "N",
-    "m2y-require-auth": "Y"
+    "m2y-require-auth": "Y",
+    "verification-method": "use-permanent-password",
+    "approve-mode": ""
   },
   "default-settings": {
     "lang": "tr",

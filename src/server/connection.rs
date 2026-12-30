@@ -2548,11 +2548,12 @@ impl Connection {
             }
             // M2YDesk: gelen bağlantı yetki denetimi (karar 28.12.2026).
             // - Geçerli danışman belirteci: parolasız kabul (2FA açıksa yine sorulur).
-            // - Geçerli onaylı kullanıcı belirteci ("o1."): standart parola denetimine geçer.
+            // - Geçerli onaylı kullanıcı belirteci ("o1."): ekrandaki kişinin onayını bekler (30.12.2026).
             // - Belirteç yok ya da geçersiz: arayan cihaz sunucuda danışman cihazı olarak
             //   kayıtlıysa (ör. iOS resmî RustDesk) parola denetimine geçer; değilse bağlantı
             //   AUTH_REJECTED ile reddedilir (hata sayacı artırılmaz).
             let mut m2y_danisman = false;
+            let mut m2y_onayli = false;
             if hbb_common::m2y::require_auth() {
                 let mut m2y_belirtec_ok = false;
                 if lr.m2y_auth.is_empty() {
@@ -2580,10 +2581,11 @@ impl Connection {
                         }
                         Ok((hbb_common::m2y::M2yRol::Onayli, email)) => {
                             log::info!(
-                                "M2YDesk: onaylı kullanıcı belirteci geçerli, parola denetimine geçiliyor: {} (ip={})",
+                                "M2YDesk: onaylı kullanıcı belirteci geçerli, ekran onayı bekleniyor: {} (ip={})",
                                 hbb_common::m2y::mask_email(&email),
                                 self.ip
                             );
+                            m2y_onayli = true;
                             m2y_belirtec_ok = true;
                         }
                         Err(reason) => {
@@ -2763,10 +2765,14 @@ impl Connection {
                 crate::get_builtin_option(keys::OPTION_ALLOW_LOGON_SCREEN_PASSWORD) == "Y"
                     && is_logon();
 
-            // M2YDesk Hızlı Destek (karar 30.12.2026): danışman dışındaki herkes doğru tek
-            // kullanımlık parolayı girdikten SONRA ekrandaki kullanıcının onayını da bekler;
-            // parolasız ya da yanlış parolalı istek onay penceresine hiç düşmez.
-            let m2y_onay_zorunlu = cfg!(feature = "m2y_qs");
+            // M2YDesk (karar 30.12.2026): onaylı kullanıcılar her sürümde, danışman dışındaki herkes
+            // Hızlı Destek'te yalnız ekrandaki kişinin Kabul'üyle bağlanır; gönderilen parolaya bakılmaz.
+            // Tam sürümde sabit parola yalnız danışmanın belirteçsiz cihazı (iPhone) içindir.
+            let m2y_onay_zorunlu = hbb_common::m2y::ekran_onayi_zorunlu(
+                cfg!(feature = "m2y_qs"),
+                m2y_danisman,
+                m2y_onayli,
+            );
             if m2y_danisman {
                 // M2YDesk: yetkili danışman (geçerli belirteç) parola ve tıklama onayı olmadan oturum açar;
                 // 2FA açıksa send_logon_response yine sorar. Akış, parola doğrulandığındaki dal ile aynıdır.
@@ -2780,7 +2786,8 @@ impl Connection {
                 } else {
                     self.send_login_error(err_msg).await;
                 }
-            } else if (password::approve_mode() == ApproveMode::Click && !allow_logon_screen_password)
+            } else if m2y_onay_zorunlu
+                || (password::approve_mode() == ApproveMode::Click && !allow_logon_screen_password)
                 || password::approve_mode() == ApproveMode::Both && !password::has_valid_password()
             {
                 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -2798,7 +2805,7 @@ impl Connection {
                         .await;
                 }
                 return true;
-            } else if !m2y_onay_zorunlu && self.is_recent_session(false) {
+            } else if self.is_recent_session(false) {
                 if err_msg.is_empty() {
                     #[cfg(target_os = "linux")]
                     self.linux_headless_handle.wait_desktop_cm_ready().await;
@@ -2810,10 +2817,7 @@ impl Connection {
                     self.send_login_error(err_msg).await;
                 }
             } else if lr.password.is_empty() {
-                if m2y_onay_zorunlu {
-                    self.send_login_error(crate::client::LOGIN_MSG_PASSWORD_EMPTY)
-                        .await;
-                } else if err_msg.is_empty() {
+                if err_msg.is_empty() {
                     #[cfg(not(any(target_os = "android", target_os = "ios")))]
                     if should_use_terminal_os_login_scope(self.terminal, &lr.os_login.username) {
                         if let Some(keep_alive) =
@@ -2840,9 +2844,7 @@ impl Connection {
                     if err_msg.is_empty() {
                         self.send_login_error(crate::client::LOGIN_MSG_PASSWORD_WRONG)
                             .await;
-                        if !m2y_onay_zorunlu {
-                            self.try_start_cm(lr.my_id, lr.my_name, false);
-                        }
+                        self.try_start_cm(lr.my_id, lr.my_name, false);
                     } else {
                         self.send_login_error(
                             crate::client::LOGIN_MSG_DESKTOP_SESSION_NOT_READY_PASSWORD_WRONG,
@@ -2851,13 +2853,7 @@ impl Connection {
                     }
                 } else {
                     self.update_failure_with_scope(failure, true, 0, FailureScope::Default);
-                    if m2y_onay_zorunlu && err_msg.is_empty() {
-                        // Parola doğru: oturum, kullanıcı Kabul'e basınca (ipc Authorize) açılır.
-                        self.try_start_cm(lr.my_id, lr.my_name, false);
-                        self.send_login_error(crate::client::LOGIN_MSG_NO_PASSWORD_ACCESS)
-                            .await;
-                        return true;
-                    } else if err_msg.is_empty() {
+                    if err_msg.is_empty() {
                         #[cfg(target_os = "linux")]
                         self.linux_headless_handle.wait_desktop_cm_ready().await;
                         if !self.send_logon_response_and_keep_alive().await {

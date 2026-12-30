@@ -23,7 +23,6 @@ import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
-import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:flutter_hbb/plugin/ui_manager.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
@@ -113,7 +112,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       ),
       buildTip(context),
       if (!isOutgoingOnly) buildIDBoard(context),
-      if (!isOutgoingOnly) buildPasswordBoard(context),
       if (!isOutgoingOnly) const M2yDestekButton(),
       if (!isOutgoingOnly) buildWhatsAppShare(context),
       FutureBuilder<Widget>(
@@ -235,7 +233,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         ),
       );
 
-  // M2YDesk: ID ve parolayı danışmana WhatsApp ile gönderme. Numara gömülü
+  // M2YDesk: ID'yi danışmana WhatsApp ile gönderme. Numara gömülü
   // yapılandırmadan gelir (`m2y-whatsapp`); boşsa düğme gösterilmez.
   Widget buildWhatsAppShare(BuildContext context) {
     final phone = bind
@@ -243,7 +241,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         .replaceAll(RegExp(r'[^0-9]'), '');
     if (phone.isEmpty) return const Offstage();
     return m2ySideButton(
-      tooltip: 'ID ve parolayı danışmana WhatsApp ile gönder',
+      tooltip: 'ID’yi danışmana WhatsApp ile gönder',
       icon: const Icon(Icons.chat, color: Color(0xFF25D366)),
       label: 'WhatsApp ile gönder',
       onPressed: () => _m2ySendViaWhatsApp(phone),
@@ -252,61 +250,20 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
   Future<void> _m2ySendViaWhatsApp(String phone) async {
     final model = gFFI.serverModel;
-    // Değerler kendi satırında ve boşluksuz: WhatsApp'ta çift dokunuşla
-    // yalnızca değer seçilir, kopyalanıp doğrudan bağlantı alanına yapıştırılır.
+    // ID kendi satırında ve boşluksuz: WhatsApp'ta çift dokunuşla
+    // yalnızca o seçilir, kopyalanıp doğrudan bağlantı alanına yapıştırılır.
     final id = model.serverId.text.replaceAll(RegExp(r'\s'), '');
-    final password = model.serverPasswd.text.trim();
-    final hasPassword = password.isNotEmpty && password != '-';
     final lines = <String>[
       '*M2YDesk uzaktan destek*',
       '',
       'ID:',
       id,
-      if (hasPassword) ...['', 'Parola:', password],
     ];
     final uri = Uri.https('wa.me', '/$phone', {'text': lines.join('\n')});
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened) {
       showToast('WhatsApp açılamadı');
     }
-  }
-
-  buildPasswordBoard(BuildContext context) {
-    return ChangeNotifierProvider.value(
-        value: gFFI.serverModel,
-        child: Consumer<ServerModel>(
-          builder: (context, model, child) {
-            return buildPasswordBoard2(context, model);
-          },
-        ));
-  }
-
-  Widget buildPasswordBoard2(BuildContext context, ServerModel model) {
-    final showOneTime = model.approveMode != 'click' &&
-        model.verificationMethod != kUsePermanentPassword;
-    return Padding(
-      padding: _m2yAlanBoslugu,
-      child: M2yDegerAlani(
-        etiket: translate('One-time Password'),
-        deger: model.serverPasswd,
-        kopyalanabilir: showOneTime,
-        eylemler: [
-          if (showOneTime)
-            M2yAlanSimgesi(
-              simge: Icons.refresh_rounded,
-              ipucu: translate('Refresh Password'),
-              onTap: () => bind.mainUpdateTemporaryPassword(),
-            ),
-          if (!bind.isDisableSettings())
-            M2yAlanSimgesi(
-              simge: Icons.edit_rounded,
-              ipucu: translate('Change Password'),
-              onTap: () =>
-                  DesktopSettingPage.switch2page(SettingsTabKey.safety),
-            ),
-        ],
-      ),
-    );
   }
 
   buildTip(BuildContext context) {
@@ -858,7 +815,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 }
 
-void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
+void setPasswordDialog({VoidCallback? onChanged}) async {
   final p0 = TextEditingController(text: "");
   final p1 = TextEditingController(text: "");
   var errMsg0 = "";
@@ -922,9 +879,7 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
         });
         return;
       }
-      if (pass.isNotEmpty) {
-        notEmptyCallback?.call();
-      }
+      onChanged?.call();
       close();
     }
 
@@ -1053,6 +1008,7 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
               });
               return;
             }
+            onChanged?.call();
             close();
           },
           buttonStyle: ButtonStyle(

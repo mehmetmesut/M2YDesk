@@ -1706,24 +1706,6 @@ pub fn is_remote_modify_enabled_by_control_permissions() -> Option<bool> {
         .unwrap()
 }
 
-// M2YDesk: zorunlu e-posta + kod oturumu (7 gün kayan çevrimdışı tolerans).
-pub fn m2y_auth_expired() -> bool {
-    let now = (hbb_common::get_time() / 1000).max(0) as u64;
-    hbb_common::m2y::auth_expired_str(
-        now,
-        &LocalConfig::get_option(hbb_common::m2y::OPT_LAST_AUTH_OK),
-    )
-}
-
-/// Sunucuya her başarılı erişimde 7 günlük süre sıfırlanır.
-pub fn m2y_mark_auth_ok() {
-    let now = (hbb_common::get_time() / 1000).max(0) as u64;
-    LocalConfig::set_option(
-        hbb_common::m2y::OPT_LAST_AUTH_OK.to_owned(),
-        now.to_string(),
-    );
-}
-
 /// M2YDesk: oturum yokken gelen bağlantı kapısı. `stop-service` mevcut mekanizmasıyla
 /// rendezvous kaydı ve doğrudan dinleyici durdurulur (ID sunucuda çevrimdışı görünür).
 /// `set_option("stop-service")` kurulu sürümde hizmeti kaldırıp yönetici izni istediği için

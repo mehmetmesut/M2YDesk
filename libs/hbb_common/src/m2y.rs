@@ -205,40 +205,21 @@ pub fn verify_signed(what: &str, data: &[u8], sig_b64: &str) -> bool {
 
 // --- M2YDesk: zorunlu e-posta + kod oturumu (saf yardımcılar) ---
 
-/// Son başarılı sunucu doğrulaması (Unix sn, `LocalConfig`).
-pub const OPT_LAST_AUTH_OK: &str = "m2y-last-auth-ok";
 /// Hatırlanan son e-posta (`LocalConfig`); "Bu cihazdan e-postamı unut" ile silinir.
 pub const OPT_LAST_EMAIL: &str = "m2y-last-email";
 /// Bağlantı kapısını (`stop-service`) bu akış kapattıysa "Y" (`LocalConfig`); kullanıcının
 /// bilinçli "hizmeti durdur" seçimi oturum açılınca geri alınmasın diye ayrı tutulur.
 pub const OPT_GATE_STOPPED: &str = "m2y-gate-stopped";
-/// Çevrimdışı tolerans: son başarılı doğrulamadan itibaren 7 gün (kayan).
-pub const AUTH_OFFLINE_GRACE: Duration = Duration::from_secs(7 * 24 * 60 * 60);
-/// Saat ileri/geri oynamalarına izin verilen pay (gelecekteki damga bundan büyükse geçersiz).
-const AUTH_CLOCK_SKEW_SECS: u64 = 24 * 60 * 60;
-
-/// `last_ok` (Unix sn) üzerinden oturumun süresi doldu mu? Hiç doğrulanmamış (0) ya da
-/// gelecekte kalan (saat geri alınmış/elle yazılmış) damga geçersiz sayılır.
-pub fn auth_expired(now: u64, last_ok: u64) -> bool {
-    if last_ok == 0 || last_ok > now.saturating_add(AUTH_CLOCK_SKEW_SECS) {
-        return true;
-    }
-    now.saturating_sub(last_ok) > AUTH_OFFLINE_GRACE.as_secs()
-}
-
-/// `LocalConfig` metin değerinden (boş/bozuk = 0) süre denetimi.
-pub fn auth_expired_str(now: u64, last_ok: &str) -> bool {
-    auth_expired(now, last_ok.trim().parse::<u64>().unwrap_or_default())
-}
 
 /// E-posta normalizasyonu: kırp + küçük harf.
 pub fn normalize_email(email: &str) -> String {
     email.trim().to_lowercase()
 }
 
-/// Sabit parola kuralı: tam 6 hane, yalnızca ASCII rakam (`^[0-9]{6}$`).
-pub fn is_fixed_password(p: &str) -> bool {
-    p.len() == 6 && p.bytes().all(|b| b.is_ascii_digit())
+/// Gelen bağlantı, ekrandaki kişinin onayını beklemek zorunda mı? (karar 30.12.2026)
+/// Danışman hiçbir zaman beklemez; onaylı kullanıcı her zaman, Hızlı Destek'te danışman dışı herkes bekler.
+pub fn ekran_onayi_zorunlu(hizli_destek: bool, danisman: bool, onayli: bool) -> bool {
+    !danisman && (hizli_destek || onayli)
 }
 
 /// Bağlantı kapısı geçişi. Girdi: istenen durum, mevcut `stop-service` ve kapı işareti.
@@ -265,30 +246,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn auth_expiry_window() {
-        let week = AUTH_OFFLINE_GRACE.as_secs();
-        let now = 1_800_000_000;
-        assert!(auth_expired(now, 0));
-        assert!(!auth_expired(now, now));
-        assert!(!auth_expired(now, now - week));
-        assert!(auth_expired(now, now - week - 1));
-        // küçük saat kayması kabul, uzak gelecek reddedilir
-        assert!(!auth_expired(now, now + 3600));
-        assert!(auth_expired(now, now + 2 * 24 * 3600));
-        assert!(auth_expired_str(now, ""));
-        assert!(auth_expired_str(now, "abc"));
-        assert!(!auth_expired_str(now, &format!(" {} ", now - 10)));
+    fn email_normalized() {
+        assert_eq!(normalize_email("  Ali.Veli@Ornek.COM "), "ali.veli@ornek.com");
     }
 
     #[test]
-    fn email_and_password_rules() {
-        assert_eq!(normalize_email("  Ali.Veli@Ornek.COM "), "ali.veli@ornek.com");
-        assert!(is_fixed_password("012345"));
-        assert!(!is_fixed_password("12345"));
-        assert!(!is_fixed_password("1234567"));
-        assert!(!is_fixed_password("12a456"));
-        assert!(!is_fixed_password(" 12345"));
-        assert!(!is_fixed_password("١٢٣٤٥٦")); // ASCII dışı rakamlar
+    fn ekran_onayi_kurali() {
+        assert!(!ekran_onayi_zorunlu(false, true, false)); // danışman, tam sürüm
+        assert!(!ekran_onayi_zorunlu(true, true, false)); // danışman, Hızlı Destek
+        assert!(ekran_onayi_zorunlu(false, false, true)); // onaylı kullanıcı
+        assert!(ekran_onayi_zorunlu(true, false, true));
+        assert!(ekran_onayi_zorunlu(true, false, false)); // Hızlı Destek'te parola yok
+        assert!(!ekran_onayi_zorunlu(false, false, false)); // danışmanın iPhone'u: sabit parola
     }
 
     #[test]

@@ -2405,16 +2405,6 @@ pub fn main_account_auth_result() -> String {
     account_auth_result()
 }
 
-// M2YDesk: zorunlu e-posta + kod oturumu.
-pub fn main_m2y_auth_expired() -> SyncReturn<bool> {
-    SyncReturn(ui_interface::m2y_auth_expired())
-}
-
-pub fn main_m2y_mark_auth_ok() -> SyncReturn<()> {
-    ui_interface::m2y_mark_auth_ok();
-    SyncReturn(())
-}
-
 /// M2YDesk: danışman bağlıyken ekran kenarı kırmızı çerçeve (yalnız Windows; diğerlerinde işlem yok).
 pub fn main_m2y_set_frame(visible: bool) {
     #[cfg(windows)]

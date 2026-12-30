@@ -14,7 +14,6 @@ import 'package:flutter_hbb/common/widgets/m2y_auth.dart';
 import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
 import 'package:flutter_hbb/common/widgets/m2y_destek.dart';
 import 'package:flutter_hbb/common/widgets/m2y_pencere.dart';
-import 'package:flutter_hbb/common/widgets/m2y_fixed_password.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/user_model.dart';
 import 'package:get/get.dart';
@@ -68,17 +67,6 @@ class _M2yAuthGateState extends State<M2yAuthGate> {
           );
         case M2yAuthStage.login:
           return const _M2yLoginForm();
-        case M2yAuthStage.setPassword:
-          return _section(
-            context,
-            'Sabit parola belirleyin',
-            'Danışmanınızın bağlanabilmesi için 6 haneli, yalnızca rakamlardan '
-                'oluşan bir sabit parola belirleyin. Bu adım atlanamaz.',
-            M2yFixedPasswordForm(
-              showAccessToggle: _qs,
-              onSaved: M2yAuth.instance.onFixedPasswordSaved,
-            ),
-          );
       }
     });
     // Tam sürümde ortalanmış, cam yüzeyli kutu; Hızlı Destek'te pencereyi dolduran sade içerik.

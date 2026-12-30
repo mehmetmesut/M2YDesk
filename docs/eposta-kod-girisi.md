@@ -28,6 +28,8 @@
 - E-posta gönderimi: Plesk posta (ör. `noreply@mehmetmesut.com`), SMTP 587 + STARTTLS. **SMTP parolası yalnızca sunucu `.env`'inde** (depoya/sohbete yazılmaz; kullanıcı kendisi girer). SPF/DKIM/DMARC `mehmetmesut.com` için doğrulanmalı (spam'e düşmesin).
 - E-posta içeriği (Türkçe, sade): "M2YDesk doğrulama kodunuz: 123456 — 10 dakika geçerlidir. Bu isteği siz yapmadıysanız dikkate almayın." + footer kredisi.
 
+> **GÜNCEL KARAR (30.12.2026), aşağıdaki eski maddelerin yerine geçer:** 7 günlük süre kalktı; oturum, kullanıcı çıkış yapana ya da sunucu 401 dönene kadar açık kalır (sunucuda cihaz belirteci 10 yıl, tarayıcı paneli 7 gün). Zorunlu sabit parola adımı (Ekran 3), tek kullanımlık parola ve Hızlı Destek erişim menüsü kaldırıldı. Danışman parolasız bağlanır; onaylı kullanıcılar ekranda Kabul bekler; tam sürümdeki isteğe bağlı parola yalnız danışmanın belirteçsiz cihazı (iPhone) içindir.
+
 ## Sonuçlar ve riskler (dürüst not)
 1. **Üye olmayan kuralları (5 dk / 2 dk, 5 eşzamanlı) KALDIRILDI** (kullanıcı kararı 04.10.2026): giriş zorunlu, herkes üye. `m2y-nonmember-limit=N`; hbbr2/relay-siniri kurulmayacak.
 2. **KARAR — çevrimdışı tolerans 7 gün:** Oturum açmış cihaz sunucuya ulaşamasa da oturum **son başarılı sunucu doğrulamasından itibaren 7 gün** geçerli kalır. **Kayan süre:** cihaz sunucuya **her ulaştığında** (her başarılı heartbeat/token doğrulaması) 7 günlük süre **sıfırlanır** (`m2y-last-auth-ok`, Unix sn, yerel yapılandırma). Düzenli çevrimiçi olan cihazın oturumu hiç düşmez. 7 günü aşınca oturum geçersiz sayılır (token silinir), giriş ekranı açılır. Sunucu token'ı açıkça reddederse (401) süre beklenmeden oturum kapanır. İlk giriş her zaman sunucu ister.

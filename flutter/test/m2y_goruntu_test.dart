@@ -103,8 +103,8 @@ void main() {
 
   // Hızlı Destek: pencere içeriğe göre boyutlanır; önce ölçülür, sonra o yükseklikte çizilir.
   for (final koyu in [false, true]) {
-    for (final asama in [M2yAuthStage.login, M2yAuthStage.setPassword]) {
-      final ad = '1-hizli-destek-${asama == M2yAuthStage.login ? 'giris' : 'sabit-parola'}-${koyu ? 'koyu' : 'acik'}';
+    for (final asama in [M2yAuthStage.login]) {
+      final ad = '1-hizli-destek-giris-${koyu ? 'koyu' : 'acik'}';
       testWidgets(ad, (tester) async {
         _kopru.hizli = true;
         M2yAuth.instance.stage.value = asama;
@@ -120,12 +120,6 @@ void main() {
     _kopru.hizli = false;
     M2yAuth.instance.stage.value = M2yAuthStage.login;
     await _ciz(tester, '2-tam-surum-giris-acik', genislik: 800, yukseklik: 600, icerik: const M2yAuthGate());
-  });
-
-  testWidgets('2-tam-surum-sabit-parola-acik', (tester) async {
-    _kopru.hizli = false;
-    M2yAuth.instance.stage.value = M2yAuthStage.setPassword;
-    await _ciz(tester, '2-tam-surum-sabit-parola-acik', genislik: 800, yukseklik: 600, icerik: const M2yAuthGate());
   });
 
   testWidgets('3-android-giris-acik', (tester) async {

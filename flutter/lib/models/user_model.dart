@@ -78,8 +78,8 @@ class UserModel {
       }
       refreshingUser = false;
       final status = response.statusCode;
-      if (status == 401 || status == 400) {
-        reset(resetOther: status == 401);
+      if (status == 401) {
+        reset(resetOther: true);
         return;
       }
       final data = json.decode(decode_http_response(response));
@@ -90,8 +90,6 @@ class UserModel {
 
       final user = UserPayload.fromJson(data);
       _parseAndUpdateUser(user);
-      // M2YDesk: başarılı sunucu doğrulaması 7 günlük süreyi sıfırlar.
-      bind.mainM2YMarkAuthOk();
     } catch (e) {
       debugPrint('Failed to refreshCurrentUser: $e');
     } finally {
@@ -262,7 +260,6 @@ class UserModel {
       debugPrint('M2YDesk: currentUser yanıtı çözülemedi: $e');
       return -1;
     }
-    bind.mainM2YMarkAuthOk();
     return 200;
   }
 
@@ -328,7 +325,6 @@ class UserModel {
       throw RequestException(-1, '');
     }
     await bind.mainSetLocalOption(key: 'access_token', value: token);
-    bind.mainM2YMarkAuthOk();
   }
 
   static Future<List<dynamic>> queryOidcLoginOptions() async {

@@ -906,7 +906,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               block: locked,
               child: Column(children: [
                 permissions(context),
-                password(context),
+                if (!isChangePermanentPasswordDisabled()) password(context),
                 _Card(title: '2FA', children: [tfa()]),
                 if (!isChangeIdDisabled())
                   _Card(title: 'ID', children: [changeId()]),
@@ -1145,167 +1145,25 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
     return tmpWrapper();
   }
 
+  /// M2YDesk (karar 30.12.2026): bağlantı parolası isteğe bağlıdır ve yalnız danışmanın
+  /// M2YDesk oturumu olmayan cihazı (iPhone) içindir; öteki kullanıcılar ekrandan onaylanır.
   Widget password(BuildContext context) {
-    return ChangeNotifierProvider.value(
-        value: gFFI.serverModel,
-        child: Consumer<ServerModel>(builder: ((context, model, child) {
-          List<String> passwordKeys = [
-            kUseTemporaryPassword,
-            kUsePermanentPassword,
-            kUseBothPasswords,
-          ];
-          List<String> passwordValues = [
-            translate('Use one-time password'),
-            translate('Use permanent password'),
-            translate('Use both passwords'),
-          ];
-          bool tmpEnabled = model.verificationMethod != kUsePermanentPassword;
-          bool permEnabled = model.verificationMethod != kUseTemporaryPassword;
-          String currentValue =
-              passwordValues[passwordKeys.indexOf(model.verificationMethod)];
-          List<Widget> radios = passwordValues
-              .map((value) => _Radio<String>(
-                    context,
-                    value: value,
-                    groupValue: currentValue,
-                    label: value,
-                    onChanged: locked
-                        ? null
-                        : ((value) async {
-                            callback() async {
-                              await model.setVerificationMethod(
-                                  passwordKeys[passwordValues.indexOf(value)]);
-                              await model.updatePasswordModel();
-                            }
-
-                            if (value ==
-                                    passwordValues[passwordKeys
-                                        .indexOf(kUsePermanentPassword)] &&
-                                (await bind.mainGetCommon(
-                                        key: "permanent-password-set")) !=
-                                    "true") {
-                              if (isChangePermanentPasswordDisabled()) {
-                                await callback();
-                                return;
-                              }
-                              setPasswordDialog(notEmptyCallback: callback);
-                            } else {
-                              await callback();
-                            }
-                          }),
-                  ))
-              .toList();
-
-          var onChanged = tmpEnabled && !locked
-              ? (value) {
-                  if (value != null) {
-                    () async {
-                      await model.setTemporaryPasswordLength(value.toString());
-                      await model.updatePasswordModel();
-                    }();
-                  }
-                }
-              : null;
-          List<Widget> lengthRadios = ['6', '8', '10']
-              .map((value) => GestureDetector(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Radio(
-                            value: value,
-                            groupValue: model.temporaryPasswordLength,
-                            visualDensity: const VisualDensity(
-                                horizontal: -4, vertical: -4),
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            onChanged: onChanged),
-                        Text(
-                          value,
-                          style: TextStyle(
-                              fontSize: M2yCam.yaziGovde,
-                              color: onChanged != null
-                                  ? M2yCam.metin(context)
-                                  : M2yCam.metin(context)
-                                      .withOpacity(M2yCam.devreDisiOpaklik)),
-                        ),
-                      ],
-                    ).paddingOnly(right: M2yCam.boslukSm),
-                    onTap: () => onChanged?.call(value),
-                  ))
-              .toList();
-
-          final isOptFixedNumOTP =
-              isOptionFixed(kOptionAllowNumericOneTimePassword);
-          final isNumOPTChangable = !isOptFixedNumOTP && tmpEnabled && !locked;
-          final numericOneTimePassword = Padding(
-            padding: const EdgeInsets.only(left: M2yCam.boslukLg),
-            child: M2yAyarSatiri(
-              etiket: translate('Numeric one-time password'),
-              etkin: isNumOPTChangable,
-              onTap: isNumOPTChangable
-                  ? () => model.switchAllowNumericOneTimePassword()
-                  : null,
-              denetim: M2yAnahtar(
-                value: model.allowNumericOneTimePassword,
-                onChanged: isNumOPTChangable
-                    ? (_) {
-                        model.switchAllowNumericOneTimePassword();
-                      }
-                    : null,
-              ),
-            ),
-          );
-
-          final modeKeys = <String>[
-            'password',
-            'click',
-            defaultOptionApproveMode
-          ];
-          final modeValues = [
-            translate('Accept sessions via password'),
-            translate('Accept sessions via click'),
-            translate('Accept sessions via both'),
-          ];
-          var modeInitialKey = model.approveMode;
-          if (!modeKeys.contains(modeInitialKey)) {
-            modeInitialKey = defaultOptionApproveMode;
-          }
-          final usePassword = model.approveMode != 'click';
-
-          final isApproveModeFixed = isOptionFixed(kOptionApproveMode);
-          return _Card(title: 'Password', children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: M2yCam.boslukXs),
-              child: ComboBox(
-                enabled: !locked && !isApproveModeFixed,
-                keys: modeKeys,
-                values: modeValues,
-                initialKey: modeInitialKey,
-                onChanged: (key) => model.setApproveMode(key),
-              ),
-            ),
-            if (usePassword) radios[0],
-            if (usePassword)
-              _SubLabeledWidget(
-                  context,
-                  'One-time password length',
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ...lengthRadios,
-                    ],
-                  ),
-                  enabled: tmpEnabled && !locked),
-            if (usePassword) numericOneTimePassword,
-            if (usePassword) radios[1],
-            if (usePassword && !isChangePermanentPasswordDisabled())
-              _SubButton('Set permanent password', setPasswordDialog,
-                  permEnabled && !locked),
-            // if (usePassword)
-            //   hide_cm(!locked).marginOnly(left: _kContentHSubMargin - 6),
-            if (usePassword) radios[2],
-          ]);
-        })));
+    return FutureBuilder<String>(
+      future: bind.mainGetCommon(key: 'permanent-password-set'),
+      builder: (context, snapshot) {
+        final belirlendi = snapshot.data == 'true';
+        return _Card(title: 'Password', children: [
+          M2yAyarSatiri(
+            etiket: belirlendi
+                ? 'iPhone’dan bağlanma parolası belirlendi'
+                : 'iPhone’dan bağlanmak için parola belirleyin (isteğe bağlı)',
+            denetim: _Button(belirlendi ? 'Change' : 'Set Password',
+                () => setPasswordDialog(onChanged: () => setState(() {})),
+                enabled: !locked),
+          ),
+        ]);
+      },
+    );
   }
 
   Widget more(BuildContext context) {
@@ -2978,14 +2836,6 @@ Widget _Button(String label, Function() onPressed,
     return button;
   }
   return Tooltip(message: translate(tip), child: button);
-}
-
-// ignore: non_constant_identifier_names
-Widget _SubButton(String label, Function() onPressed, [bool enabled = true]) {
-  return Padding(
-    padding: const EdgeInsets.only(left: M2yCam.boslukLg),
-    child: _Button(label, onPressed, enabled: enabled),
-  );
 }
 
 // ignore: non_constant_identifier_names
