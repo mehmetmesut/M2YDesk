@@ -73,8 +73,8 @@ Widget m2ySideButton({
     final base = Theme.of(context).textTheme.labelLarge;
     return Container(
       margin: bind.isIncomingOnly()
-          ? const EdgeInsets.only(left: 12, right: 8, bottom: 4)
-          : const EdgeInsets.only(left: 20, right: 16, bottom: 6),
+          ? const EdgeInsets.only(left: 12, right: 12, bottom: 4)
+          : const EdgeInsets.only(left: 16, right: 16, bottom: 6),
       width: double.infinity,
       child: Tooltip(
         message: tooltip,

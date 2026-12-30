@@ -43,15 +43,35 @@ class M2yCam {
 
   static const double bulaniklik = 12.0;
 
-  static const double yaricapKart = 12.0;
-  static const double yaricapKontrol = 8.0;
-  static const double yaricapMenu = 10.0;
+  // Oval dil: 32-34 px yüksekliğindeki denetimler tam hap biçimini alır.
+  static const double yaricapKart = 20.0;
+  static const double yaricapKontrol = 17.0;
+  static const double yaricapMenu = 14.0;
+  static const double yaricapSatir = 13.0;
 
   static const double boslukXs = 4.0;
   static const double boslukSm = 8.0;
   static const double boslukMd = 12.0;
   static const double boslukLg = 16.0;
   static const double boslukXl = 24.0;
+
+  static const double kontrolYuksekligi = 32.0;
+  static const double baglantiYuksekligi = 34.0;
+  static const double satirYuksekligi = 32.0;
+  static const double solSutunGenisligi = 196.0;
+  static const double tabloBaslikYuksekligi = 28.0;
+  static const double sekmeYuksekligi = 28.0;
+  static const double sekmeYatayDolgu = 10.0;
+  static const double satirDugmeYuksekligi = 26.0;
+  static const double cizgiKalinligi = 1.0;
+  static const double durumNoktaBoyutu = 8.0;
+  static const double etiketNoktaBoyutu = 6.0;
+  static const double ikonKucuk = 14.0;
+  static const double ikonOrta = 16.0;
+  static const double yaziKucuk = 12.0;
+  static const double yaziGovde = 13.0;
+  static const double yaziBaslik = 15.0;
+  static const double yaziDeger = 17.0;
 
   static const double golgeBulaniklik = 16.0;
   static const Offset golgeKayma = Offset(0, 4);
@@ -62,10 +82,10 @@ class M2yCam {
     zeminAlt: Color(0xFFE3EAF6),
     kureSolUst: Color(0x1A2563EB), // #2563EB %10
     kureSagAlt: Color(0x147C5CFF), // #7C5CFF %8
-    yuzey: Color(0xB8FFFFFF), // beyaz %72
+    yuzey: Color(0xE0FFFFFF), // beyaz %88 (gölge yüzeyin altından sızmasın)
     kenar: Color(0xB3FFFFFF), // beyaz %70
     icCizgi: Color(0x0F0F172A), // #0F172A %6
-    golge: Color(0x140F172A), // #0F172A %8
+    golge: Color(0x1A1E3A8A), // gece mavisi %10
     metin: Color(0xFF172033),
     ikincil: Color(0xFF526176),
     vurgu: Color(0xFF2563EB),
@@ -79,8 +99,8 @@ class M2yCam {
     zeminAlt: Color(0xFF141B2D),
     kureSolUst: Color(0x2E2563EB), // #2563EB %18
     kureSagAlt: Color(0x247C5CFF), // #7C5CFF %14
-    yuzey: Color(0x9E1E2636), // #1E2636 %62
-    kenar: Color(0x1FFFFFFF), // beyaz %12
+    yuzey: Color(0xD91A2338), // #1A2338 %85
+    kenar: Color(0x2E7DA8FF), // buz mavisi %18
     icCizgi: Color(0x0AFFFFFF), // beyaz %4
     golge: Color(0x47000000), // siyah %28
     metin: Color(0xFFF1F5F9),
@@ -111,6 +131,23 @@ class M2yCam {
         offset: golgeKayma,
       );
 
+  /// Kabartma (3B) hissi: geniş yumuşak gölge + yüzeye yakın keskin gölge.
+  static List<BoxShadow> kabartma(BuildContext context) {
+    final g = palet(context).golge;
+    return [
+      BoxShadow(
+        color: g,
+        blurRadius: 24,
+        offset: const Offset(0, 8),
+      ),
+      BoxShadow(
+        color: g.withOpacity((g.opacity * 1.6).clamp(0.0, 1.0)),
+        blurRadius: 3,
+        offset: const Offset(0, 1),
+      ),
+    ];
+  }
+
   /// Yarı saydam cam yüzey dekorasyonu; [ton] verilirse duruma göre ~%8 harmanlanır.
   static BoxDecoration yuzeyDekor(
     BuildContext context, {
@@ -124,12 +161,14 @@ class M2yCam {
         ton == null ? p.kenar : Color.alphaBlend(ton.withOpacity(0.25), p.kenar);
     // Üst kenarda hafif ışık: camın kalınlık hissi (kırılma efekti Flutter'da yok, bununla yaklaşılır).
     final isik = Color.alphaBlend(p.kenar.withOpacity(p.kenar.opacity * 0.35), dolgu);
+    // Alt kenarda hafif koyulaşma: yüzey dışbükey (kabarık) görünür.
+    final alt = Color.alphaBlend(p.golge.withOpacity(p.golge.opacity * 0.12), dolgu);
     return BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        stops: const [0, 0.35],
-        colors: [isik, dolgu],
+        stops: const [0, 0.45, 1],
+        colors: [isik, dolgu, alt],
       ),
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: cerceve, width: 1),
@@ -240,7 +279,7 @@ class M2yCamYuzey extends StatelessWidget {
     Widget kutu = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: [M2yCam.golgeStili(context)],
+        boxShadow: M2yCam.kabartma(context),
       ),
       child: ClipRRect(
         borderRadius: borderRadius,

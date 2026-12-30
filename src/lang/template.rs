@@ -767,5 +767,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("conn-e2ee-unavailable-tip", ""),
         ("Keyboard is remote, click to release", ""),
         ("m2y-server-unreachable", ""),
+        ("Online", ""),
+        ("Offline", ""),
+        ("Copy", ""),
     ].iter().cloned().collect();
 }

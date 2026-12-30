@@ -2,20 +2,18 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 
-import 'package:auto_size_text/auto_size_text.dart';
 import '../widgets/m2y_mac_izinleri.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
-import 'package:flutter_hbb/common/widgets/animated_rotation_widget.dart';
 import 'package:flutter_hbb/common/widgets/custom_password.dart';
 import 'package:flutter_hbb/common/widgets/m2y_acilis.dart';
+import 'package:flutter_hbb/common/widgets/m2y_deger_alani.dart';
 import 'package:flutter_hbb/main.dart' show kBootArgs;
 import 'package:flutter_hbb/common/widgets/m2y_auth.dart';
 import 'package:flutter_hbb/common/widgets/m2y_bilgi_karti.dart';
 import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
 import 'package:flutter_hbb/common/widgets/m2y_destek.dart';
-import 'package:flutter_hbb/common/widgets/m2y_fixed_password.dart';
 import 'package:flutter_hbb/common/widgets/m2y_login_gate.dart';
 import 'package:flutter_hbb/common/widgets/m2y_pencere.dart';
 import 'package:flutter_hbb/common/widgets/m2y_uyelik_karti.dart';
@@ -84,7 +82,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     buildLeftPane(context),
-                    if (!isIncomingOnly) const VerticalDivider(width: 1),
                     if (!isIncomingOnly)
                       Expanded(child: buildRightPane(context)),
                   ],
@@ -157,7 +154,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     return ChangeNotifierProvider.value(
       value: gFFI.serverModel,
       child: Container(
-        width: isIncomingOnly ? m2yQsIcerikGenisligi() : 224.0,
+        width: isIncomingOnly
+            ? m2yQsIcerikGenisligi()
+            : M2yCam.solSutunGenisligi,
         // Cam zemin alttan görünür; tam sürümde sol bölme yarı saydam bir yüzeydir.
         color: isIncomingOnly ? null : M2yCam.yuzey(context),
         child: Stack(
@@ -224,103 +223,17 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     return ConnectionPage();
   }
 
-  buildIDBoard(BuildContext context) {
-    final model = gFFI.serverModel;
-    return Container(
-      margin: bind.isIncomingOnly()
-          ? const EdgeInsets.only(left: 12, right: 8)
-          : const EdgeInsets.only(left: 20, right: 11),
-      height: bind.isIncomingOnly() ? 46 : 57,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Container(
-            width: 2,
-            decoration: const BoxDecoration(color: MyTheme.accent),
-          ).marginOnly(top: 5),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(left: 7),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    height: 25,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          translate("ID"),
-                          style: TextStyle(
-                              fontSize: 14,
-                              color: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.color
-                                  ?.withOpacity(0.5)),
-                        ).marginOnly(top: 5),
-                        // M2YDesk Hızlı Destek: yalnızca gelen bağlantı modunda ayar menüsü (⋮) gizlenir
-                        if (!bind.isIncomingOnly()) buildPopupMenu(context),
-                        // M2YDesk: Hızlı Destek'te sabit parola / sürekli erişim menüsü
-                        if (bind.isIncomingOnly()) const M2yQuickSupportMenu()
-                      ],
-                    ),
-                  ),
-                  Flexible(
-                    child: GestureDetector(
-                      onDoubleTap: () {
-                        Clipboard.setData(
-                            ClipboardData(text: model.serverId.text));
-                        showToast(translate("Copied"));
-                      },
-                      child: TextFormField(
-                        controller: model.serverId,
-                        readOnly: true,
-                        decoration: InputDecoration(
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.only(top: 10, bottom: 10),
-                        ),
-                        style: TextStyle(
-                          fontSize: 22,
-                        ),
-                      ).workaroundFreezeLinuxMint(),
-                    ),
-                  )
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  EdgeInsets get _m2yAlanBoslugu => bind.isIncomingOnly()
+      ? const EdgeInsets.fromLTRB(12, 0, 12, 8)
+      : const EdgeInsets.fromLTRB(16, 0, 16, 10);
 
-  Widget buildPopupMenu(BuildContext context) {
-    final textColor = Theme.of(context).textTheme.titleLarge?.color;
-    RxBool hover = false.obs;
-    return InkWell(
-      onTap: DesktopTabPage.onAddSetting,
-      child: Tooltip(
-        message: translate('Settings'),
-        child: Obx(
-          () => CircleAvatar(
-            radius: 15,
-            backgroundColor: hover.value
-                ? Theme.of(context).scaffoldBackgroundColor
-                : Theme.of(context).colorScheme.background,
-            child: Icon(
-              Icons.more_vert_outlined,
-              size: 20,
-              color: hover.value ? textColor : textColor?.withOpacity(0.5),
-            ),
-          ),
+  Widget buildIDBoard(BuildContext context) => Padding(
+        padding: _m2yAlanBoslugu,
+        child: M2yDegerAlani(
+          etiket: translate('ID'),
+          deger: gFFI.serverModel.serverId,
         ),
-      ),
-      onHover: (value) => hover.value = value,
-    );
-  }
+      );
 
   // M2YDesk: ID ve parolayı danışmana WhatsApp ile gönderme. Numara gömülü
   // yapılandırmadan gelir (`m2y-whatsapp`); boşsa düğme gösterilmez.
@@ -368,101 +281,29 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         ));
   }
 
-  buildPasswordBoard2(BuildContext context, ServerModel model) {
-    RxBool refreshHover = false.obs;
-    RxBool editHover = false.obs;
-    final textColor = Theme.of(context).textTheme.titleLarge?.color;
+  Widget buildPasswordBoard2(BuildContext context, ServerModel model) {
     final showOneTime = model.approveMode != 'click' &&
         model.verificationMethod != kUsePermanentPassword;
-    return Container(
-      margin: bind.isIncomingOnly()
-          ? EdgeInsets.only(left: 12.0, right: 8, top: 0, bottom: 6)
-          : EdgeInsets.only(left: 20.0, right: 16, top: 10, bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Container(
-            width: 2,
-            height: bind.isIncomingOnly() ? 42 : 52,
-            decoration: BoxDecoration(color: MyTheme.accent),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(left: 7),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AutoSizeText(
-                    translate("One-time Password"),
-                    style: TextStyle(
-                        fontSize: 14, color: textColor?.withOpacity(0.5)),
-                    maxLines: 1,
-                  ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onDoubleTap: () {
-                            if (showOneTime) {
-                              Clipboard.setData(
-                                  ClipboardData(text: model.serverPasswd.text));
-                              showToast(translate("Copied"));
-                            }
-                          },
-                          child: TextFormField(
-                            controller: model.serverPasswd,
-                            readOnly: true,
-                            decoration: InputDecoration(
-                              border: InputBorder.none,
-                              contentPadding:
-                                  EdgeInsets.only(top: 14, bottom: 10),
-                            ),
-                            style: TextStyle(fontSize: 15),
-                          ).workaroundFreezeLinuxMint(),
-                        ),
-                      ),
-                      if (showOneTime)
-                        AnimatedRotationWidget(
-                          onPressed: () => bind.mainUpdateTemporaryPassword(),
-                          child: Tooltip(
-                            message: translate('Refresh Password'),
-                            child: Obx(() => RotatedBox(
-                                quarterTurns: 2,
-                                child: Icon(
-                                  Icons.refresh,
-                                  color: refreshHover.value
-                                      ? textColor
-                                      : Color(0xFFDDDDDD),
-                                  size: 22,
-                                ))),
-                          ),
-                          onHover: (value) => refreshHover.value = value,
-                        ).marginOnly(right: 8, top: 4),
-                      if (!bind.isDisableSettings())
-                        InkWell(
-                          child: Tooltip(
-                            message: translate('Change Password'),
-                            child: Obx(
-                              () => Icon(
-                                Icons.edit,
-                                color: editHover.value
-                                    ? textColor
-                                    : Color(0xFFDDDDDD),
-                                size: 22,
-                              ).marginOnly(right: 8, top: 4),
-                            ),
-                          ),
-                          onTap: () => DesktopSettingPage.switch2page(
-                              SettingsTabKey.safety),
-                          onHover: (value) => editHover.value = value,
-                        ),
-                    ],
-                  ),
-                ],
-              ),
+    return Padding(
+      padding: _m2yAlanBoslugu,
+      child: M2yDegerAlani(
+        etiket: translate('One-time Password'),
+        deger: model.serverPasswd,
+        kopyalanabilir: showOneTime,
+        eylemler: [
+          if (showOneTime)
+            M2yAlanSimgesi(
+              simge: Icons.refresh_rounded,
+              ipucu: translate('Refresh Password'),
+              onTap: () => bind.mainUpdateTemporaryPassword(),
             ),
-          ),
+          if (!bind.isDisableSettings())
+            M2yAlanSimgesi(
+              simge: Icons.edit_rounded,
+              ipucu: translate('Change Password'),
+              onTap: () =>
+                  DesktopSettingPage.switch2page(SettingsTabKey.safety),
+            ),
         ],
       ),
     );
@@ -479,6 +320,49 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 
   Widget _buildTipBody(BuildContext context, bool isOutgoingOnly) {
+    if (isDesktop && !bind.isIncomingOnly() && !isOutgoingOnly) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+          M2yCam.boslukLg + M2yCam.boslukMd,
+          M2yCam.boslukMd,
+          M2yCam.boslukLg + M2yCam.boslukXs,
+          M2yCam.boslukXs,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                translate("Your Desktop"),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: M2yCam.yaziBaslik,
+                  fontWeight: FontWeight.w600,
+                  color: M2yCam.metin(context),
+                ),
+              ),
+            ),
+            const SizedBox(width: M2yCam.boslukXs),
+            Tooltip(
+              waitDuration: const Duration(milliseconds: 300),
+              message: translate("desk_tip"),
+              child: Icon(
+                Icons.info_outline,
+                size: M2yCam.ikonOrta,
+                color: M2yCam.ikincil(context),
+              ),
+            ),
+            const SizedBox(width: M2yCam.boslukXs),
+            M2yAlanSimgesi(
+              simge: Icons.settings_outlined,
+              ipucu: translate('Settings'),
+              onTap: DesktopTabPage.onAddSetting,
+            ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: bind.isIncomingOnly()
           ? const EdgeInsets.only(left: 12.0, right: 8, top: 6.0, bottom: 2)
@@ -636,11 +520,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       // Solda "Açılışta başlat" anahtarı, sağda Çıkış.
       return Row(
         children: [
-          // Açılışta başlatma yalnız Windows'ta uygulanır.
-          if (isWindows)
-            const Expanded(child: M2yAcilisAnahtari())
-          else
-            const Spacer(),
+          const Spacer(),
           OutlinedButton(
             onPressed: () {
               SystemNavigator.pop(); // Close the application

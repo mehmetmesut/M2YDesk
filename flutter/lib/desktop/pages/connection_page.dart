@@ -315,6 +315,7 @@ class _ConnectionPageState extends State<ConnectionPage>
   @override
   Widget build(BuildContext context) {
     final isOutgoingOnly = bind.isOutgoingOnly();
+    final isDesktopFull = isDesktop && !bind.isIncomingOnly();
     return Column(
       children: [
         Expanded(
@@ -324,13 +325,16 @@ class _ConnectionPageState extends State<ConnectionPage>
               children: [
                 Flexible(child: _buildRemoteIDTextField(context)),
               ],
-            ).marginOnly(top: 12),
-            SizedBox(height: 8),
-            Divider().paddingOnly(right: 12),
+            ).marginOnly(
+              top: isDesktopFull ? M2yCam.boslukMd : 12,
+              right: isDesktopFull ? M2yCam.boslukMd : 0,
+            ),
+            const SizedBox(height: M2yCam.boslukSm),
+            if (!isDesktopFull) Divider().paddingOnly(right: 12),
             Expanded(child: PeerTabPage()),
           ],
         ).paddingOnly(left: 12.0)),
-        if (!isOutgoingOnly) const Divider(height: 1),
+        if (!isOutgoingOnly && !isDesktopFull) const Divider(height: 1),
         if (!isOutgoingOnly) OnlineStatusWidget()
       ],
     );
@@ -354,6 +358,306 @@ class _ConnectionPageState extends State<ConnectionPage>
   /// UI for the remote ID TextField.
   /// Search for a peer.
   Widget _buildRemoteIDTextField(BuildContext context) {
+    final isDesktopFull = isDesktop && !bind.isIncomingOnly();
+    final rowHeight =
+        isDesktopFull ? M2yCam.baglantiYuksekligi : _kM2yConnectRowHeight;
+
+    final autocomplete = RawAutocomplete<Peer>(
+      optionsBuilder: (TextEditingValue textEditingValue) {
+        if (textEditingValue.text == '') {
+          _autocompleteOpts = const Iterable<Peer>.empty();
+        } else if (_allPeersLoader.peers.isEmpty &&
+            !_allPeersLoader.isPeersLoaded) {
+          Peer emptyPeer = Peer(
+            id: '',
+            username: '',
+            hostname: '',
+            alias: '',
+            platform: '',
+            tags: [],
+            hash: '',
+            password: '',
+            forceAlwaysRelay: false,
+            rdpPort: '',
+            rdpUsername: '',
+            loginName: '',
+            device_group_name: '',
+            note: '',
+          );
+          _autocompleteOpts = [emptyPeer];
+        } else {
+          String textWithoutSpaces = textEditingValue.text.replaceAll(" ", "");
+          if (int.tryParse(textWithoutSpaces) != null) {
+            textEditingValue = TextEditingValue(
+              text: textWithoutSpaces,
+              selection: textEditingValue.selection,
+            );
+          }
+          String textToFind = textEditingValue.text.toLowerCase();
+          _autocompleteOpts = _allPeersLoader.peers
+              .where((peer) =>
+                  peer.id.toLowerCase().contains(textToFind) ||
+                  peer.username.toLowerCase().contains(textToFind) ||
+                  peer.hostname.toLowerCase().contains(textToFind) ||
+                  peer.alias.toLowerCase().contains(textToFind))
+              .toList();
+          _allPeersLoader.queryOnlines(_autocompleteOpts);
+        }
+        return _autocompleteOpts;
+      },
+      focusNode: _idFocusNode,
+      textEditingController: _idEditingController,
+      fieldViewBuilder: (
+        BuildContext context,
+        TextEditingController fieldTextEditingController,
+        FocusNode fieldFocusNode,
+        VoidCallback onFieldSubmitted,
+      ) {
+        updateTextAndPreserveSelection(
+            fieldTextEditingController, _idController.text);
+        return Obx(() => TextField(
+              autocorrect: false,
+              enableSuggestions: false,
+              keyboardType: TextInputType.visiblePassword,
+              focusNode: fieldFocusNode,
+              style: TextStyle(
+                fontFamily: isDesktopFull ? null : 'WorkSans',
+                fontSize: isDesktopFull ? M2yCam.yaziBaslik : 20,
+                height: 1.2,
+              ),
+              textAlignVertical: TextAlignVertical.center,
+              maxLines: 1,
+              cursorColor: Theme.of(context).textTheme.titleLarge?.color,
+              decoration: isDesktopFull
+                  ? InputDecoration(
+                      filled: true,
+                      fillColor: M2yCam.girisDolgusu(context),
+                      isDense: true,
+                      counterText: '',
+                      hintText: _idInputFocused.value
+                          ? null
+                          : translate('Control Remote Desktop'),
+                      hintStyle: TextStyle(
+                        fontSize: M2yCam.yaziGovde,
+                        color: M2yCam.ikincil(context),
+                      ),
+                      constraints: const BoxConstraints.tightFor(
+                        height: M2yCam.baglantiYuksekligi,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: M2yCam.boslukMd,
+                        vertical: M2yCam.boslukSm,
+                      ),
+                    )
+                  : InputDecoration(
+                      filled: false,
+                      counterText: '',
+                      hintText: _idInputFocused.value
+                          ? null
+                          : translate('Enter Remote ID'),
+                      constraints: const BoxConstraints.tightFor(
+                          height: _kM2yConnectRowHeight),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 8),
+                    ),
+              controller: fieldTextEditingController,
+              inputFormatters: [IDTextInputFormatter()],
+              onChanged: (v) {
+                _idController.id = v;
+              },
+              onSubmitted: (_) {
+                onConnect();
+              },
+            ).workaroundFreezeLinuxMint());
+      },
+      onSelected: (option) {
+        setState(() {
+          _idController.id = option.id;
+          FocusScope.of(context).unfocus();
+        });
+      },
+      optionsViewBuilder: (BuildContext context,
+          AutocompleteOnSelected<Peer> onSelected, Iterable<Peer> options) {
+        options = _autocompleteOpts;
+        double maxHeight = options.length * 50;
+        if (options.length == 1) {
+          maxHeight = 52;
+        } else if (options.length == 3) {
+          maxHeight = 146;
+        } else if (options.length == 4) {
+          maxHeight = 193;
+        }
+        maxHeight = maxHeight.clamp(0, 200);
+
+        return Align(
+          alignment: Alignment.topLeft,
+          child: Container(
+              decoration: BoxDecoration(
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    blurRadius: 5,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                  borderRadius: BorderRadius.circular(5),
+                  child: Material(
+                    elevation: 4,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: maxHeight,
+                        maxWidth: 319,
+                      ),
+                      child: _allPeersLoader.peers.isEmpty &&
+                              !_allPeersLoader.isPeersLoaded
+                          ? Container(
+                              height: 80,
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ))
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 5),
+                              child: ListView(
+                                children: options
+                                    .map((peer) => AutocompletePeerTile(
+                                        onSelect: () => onSelected(peer),
+                                        peer: peer))
+                                    .toList(),
+                              ),
+                            ),
+                    ),
+                  ))),
+        );
+      },
+    );
+
+    final connectButton = SizedBox(
+      height: rowHeight,
+      child: Obx(() => ElevatedButton(
+            onPressed: M2yZorunluGuncelleme.instance.required.value
+                ? null
+                : () {
+                    onConnect();
+                  },
+            child: Text(translate("Connect")),
+          )),
+    );
+
+    final secondaryButton = Container(
+      height: rowHeight,
+      width: rowHeight,
+      decoration: BoxDecoration(
+        color: isDesktopFull ? M2yCam.girisDolgusu(context) : null,
+        border: Border.all(
+          color: isDesktopFull
+              ? M2yCam.girisKenari(context)
+              : Theme.of(context).dividerColor,
+          width: M2yCam.cizgiKalinligi,
+        ),
+        borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
+      ),
+      child: Center(
+        child: StatefulBuilder(
+          builder: (context, setState) {
+            var offset = Offset(0, 0);
+            return Obx(() => InkWell(
+                  child: _menuOpen.value
+                      ? Transform.rotate(
+                          angle: pi,
+                          child: Icon(IconFont.more, size: M2yCam.ikonKucuk),
+                        )
+                      : Icon(IconFont.more, size: M2yCam.ikonKucuk),
+                  onTapDown: (e) {
+                    offset = e.globalPosition;
+                  },
+                  onTap: () async {
+                    _menuOpen.value = true;
+                    final x = offset.dx;
+                    final y = offset.dy;
+                    await mod_menu
+                        .showMenu(
+                      context: context,
+                      position: RelativeRect.fromLTRB(x, y, x, y),
+                      items: [
+                        (
+                          'Transfer file',
+                          () => onConnect(isFileTransfer: true)
+                        ),
+                        (
+                          'View camera',
+                          () => onConnect(isViewCamera: true)
+                        ),
+                        (
+                          '${translate('Terminal')} (beta)',
+                          () => onConnect(isTerminal: true)
+                        ),
+                      ]
+                          .map((e) => MenuEntryButton<String>(
+                                childBuilder: (TextStyle? style) => Text(
+                                  translate(e.$1),
+                                  style: style,
+                                ),
+                                proc: () => e.$2(),
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: kDesktopMenuPadding.left),
+                                dismissOnClicked: true,
+                              ))
+                          .map((e) => e.build(
+                              context,
+                              const MenuConfig(
+                                  commonColor:
+                                      CustomPopupMenuTheme.commonColor,
+                                  height: CustomPopupMenuTheme.height,
+                                  dividerHeight:
+                                      CustomPopupMenuTheme.dividerHeight)))
+                          .expand((i) => i)
+                          .toList(),
+                      elevation: 8,
+                    )
+                        .then((_) {
+                      _menuOpen.value = false;
+                    });
+                  },
+                ));
+          },
+        ),
+      ),
+    );
+
+    if (isDesktopFull) {
+      return M2yCamYuzey(
+        radius: M2yCam.yaricapKart,
+        padding: const EdgeInsets.symmetric(
+          horizontal: M2yCam.boslukMd,
+          vertical: M2yCam.boslukSm,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(child: autocomplete),
+            const SizedBox(width: M2yCam.boslukSm),
+            Tooltip(
+              waitDuration: const Duration(milliseconds: 300),
+              message: translate('id_input_tip'),
+              child: Icon(
+                Icons.info_outline,
+                size: M2yCam.ikonOrta,
+                color: M2yCam.ikincil(context),
+              ),
+            ),
+            const SizedBox(width: M2yCam.boslukSm),
+            connectButton,
+            const SizedBox(width: M2yCam.boslukXs),
+            secondaryButton,
+          ],
+        ),
+      );
+    }
+
     var w = Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       decoration: M2yCam.yuzeyDekor(context, radius: 13),
@@ -363,260 +667,12 @@ class _ConnectionPageState extends State<ConnectionPage>
             getConnectionPageTitle(context, false).marginOnly(bottom: 12),
             Row(
               children: [
-                Expanded(
-                    child: RawAutocomplete<Peer>(
-                  optionsBuilder: (TextEditingValue textEditingValue) {
-                    if (textEditingValue.text == '') {
-                      _autocompleteOpts = const Iterable<Peer>.empty();
-                    } else if (_allPeersLoader.peers.isEmpty &&
-                        !_allPeersLoader.isPeersLoaded) {
-                      Peer emptyPeer = Peer(
-                        id: '',
-                        username: '',
-                        hostname: '',
-                        alias: '',
-                        platform: '',
-                        tags: [],
-                        hash: '',
-                        password: '',
-                        forceAlwaysRelay: false,
-                        rdpPort: '',
-                        rdpUsername: '',
-                        loginName: '',
-                        device_group_name: '',
-                        note: '',
-                      );
-                      _autocompleteOpts = [emptyPeer];
-                    } else {
-                      String textWithoutSpaces =
-                          textEditingValue.text.replaceAll(" ", "");
-                      if (int.tryParse(textWithoutSpaces) != null) {
-                        textEditingValue = TextEditingValue(
-                          text: textWithoutSpaces,
-                          selection: textEditingValue.selection,
-                        );
-                      }
-                      String textToFind = textEditingValue.text.toLowerCase();
-                      _autocompleteOpts = _allPeersLoader.peers
-                          .where((peer) =>
-                              peer.id.toLowerCase().contains(textToFind) ||
-                              peer.username
-                                  .toLowerCase()
-                                  .contains(textToFind) ||
-                              peer.hostname
-                                  .toLowerCase()
-                                  .contains(textToFind) ||
-                              peer.alias.toLowerCase().contains(textToFind))
-                          .toList();
-                      _allPeersLoader.queryOnlines(_autocompleteOpts);
-                    }
-                    return _autocompleteOpts;
-                  },
-                  focusNode: _idFocusNode,
-                  textEditingController: _idEditingController,
-                  fieldViewBuilder: (
-                    BuildContext context,
-                    TextEditingController fieldTextEditingController,
-                    FocusNode fieldFocusNode,
-                    VoidCallback onFieldSubmitted,
-                  ) {
-                    updateTextAndPreserveSelection(
-                        fieldTextEditingController, _idController.text);
-                    return Obx(() => TextField(
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          keyboardType: TextInputType.visiblePassword,
-                          focusNode: fieldFocusNode,
-                          style: const TextStyle(
-                            fontFamily: 'WorkSans',
-                            fontSize: 20,
-                            height: 1.2,
-                          ),
-                          textAlignVertical: TextAlignVertical.center,
-                          maxLines: 1,
-                          cursorColor:
-                              Theme.of(context).textTheme.titleLarge?.color,
-                          decoration: InputDecoration(
-                              filled: false,
-                              counterText: '',
-                              hintText: _idInputFocused.value
-                                  ? null
-                                  : translate('Enter Remote ID'),
-                              constraints: const BoxConstraints.tightFor(
-                                  height: _kM2yConnectRowHeight),
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 8)),
-                          controller: fieldTextEditingController,
-                          inputFormatters: [IDTextInputFormatter()],
-                          onChanged: (v) {
-                            _idController.id = v;
-                          },
-                          onSubmitted: (_) {
-                            onConnect();
-                          },
-                        ).workaroundFreezeLinuxMint());
-                  },
-                  onSelected: (option) {
-                    setState(() {
-                      _idController.id = option.id;
-                      FocusScope.of(context).unfocus();
-                    });
-                  },
-                  optionsViewBuilder: (BuildContext context,
-                      AutocompleteOnSelected<Peer> onSelected,
-                      Iterable<Peer> options) {
-                    options = _autocompleteOpts;
-                    double maxHeight = options.length * 50;
-                    if (options.length == 1) {
-                      maxHeight = 52;
-                    } else if (options.length == 3) {
-                      maxHeight = 146;
-                    } else if (options.length == 4) {
-                      maxHeight = 193;
-                    }
-                    maxHeight = maxHeight.clamp(0, 200);
-
-                    return Align(
-                      alignment: Alignment.topLeft,
-                      child: Container(
-                          decoration: BoxDecoration(
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.3),
-                                blurRadius: 5,
-                                spreadRadius: 1,
-                              ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                              borderRadius: BorderRadius.circular(5),
-                              child: Material(
-                                elevation: 4,
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxHeight: maxHeight,
-                                    maxWidth: 319,
-                                  ),
-                                  child: _allPeersLoader.peers.isEmpty &&
-                                          !_allPeersLoader.isPeersLoaded
-                                      ? Container(
-                                          height: 80,
-                                          child: Center(
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          ))
-                                      : Padding(
-                                          padding:
-                                              const EdgeInsets.only(top: 5),
-                                          child: ListView(
-                                            children: options
-                                                .map((peer) =>
-                                                    AutocompletePeerTile(
-                                                        onSelect: () =>
-                                                            onSelected(peer),
-                                                        peer: peer))
-                                                .toList(),
-                                          ),
-                                        ),
-                                ),
-                              ))),
-                    );
-                  },
-                )),
+                Expanded(child: autocomplete),
                 // M2YDesk: Bağlan ve seçenekler alanla aynı satırda, alanla aynı yükseklikte.
                 const SizedBox(width: 8),
-                SizedBox(
-                  height: _kM2yConnectRowHeight,
-                  child: Obx(() => ElevatedButton(
-                        onPressed:
-                            M2yZorunluGuncelleme.instance.required.value
-                                ? null
-                                : () {
-                                    onConnect();
-                                  },
-                        child: Text(translate("Connect")),
-                      )),
-                ),
+                connectButton,
                 const SizedBox(width: 6),
-                Container(
-                  height: _kM2yConnectRowHeight,
-                  width: _kM2yConnectRowHeight,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Theme.of(context).dividerColor),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Center(
-                    child: StatefulBuilder(
-                      builder: (context, setState) {
-                        var offset = Offset(0, 0);
-                        return Obx(() => InkWell(
-                              child: _menuOpen.value
-                                  ? Transform.rotate(
-                                      angle: pi,
-                                      child: Icon(IconFont.more, size: 14),
-                                    )
-                                  : Icon(IconFont.more, size: 14),
-                              onTapDown: (e) {
-                                offset = e.globalPosition;
-                              },
-                              onTap: () async {
-                                _menuOpen.value = true;
-                                final x = offset.dx;
-                                final y = offset.dy;
-                                await mod_menu
-                                    .showMenu(
-                                  context: context,
-                                  position: RelativeRect.fromLTRB(x, y, x, y),
-                                  items: [
-                                    (
-                                      'Transfer file',
-                                      () => onConnect(isFileTransfer: true)
-                                    ),
-                                    (
-                                      'View camera',
-                                      () => onConnect(isViewCamera: true)
-                                    ),
-                                    (
-                                      '${translate('Terminal')} (beta)',
-                                      () => onConnect(isTerminal: true)
-                                    ),
-                                  ]
-                                      .map((e) => MenuEntryButton<String>(
-                                            childBuilder: (TextStyle? style) =>
-                                                Text(
-                                              translate(e.$1),
-                                              style: style,
-                                            ),
-                                            proc: () => e.$2(),
-                                            padding: EdgeInsets.symmetric(
-                                                horizontal:
-                                                    kDesktopMenuPadding.left),
-                                            dismissOnClicked: true,
-                                          ))
-                                      .map((e) => e.build(
-                                          context,
-                                          const MenuConfig(
-                                              commonColor: CustomPopupMenuTheme
-                                                  .commonColor,
-                                              height:
-                                                  CustomPopupMenuTheme.height,
-                                              dividerHeight:
-                                                  CustomPopupMenuTheme
-                                                      .dividerHeight)))
-                                      .expand((i) => i)
-                                      .toList(),
-                                  elevation: 8,
-                                )
-                                    .then((_) {
-                                  _menuOpen.value = false;
-                                });
-                              },
-                            ));
-                      },
-                    ),
-                  ),
-                ),
+                secondaryButton,
               ],
             ),
           ],

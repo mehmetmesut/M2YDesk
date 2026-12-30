@@ -459,7 +459,8 @@ class MyTheme {
       style: ElevatedButton.styleFrom(
         backgroundColor: M2yCam.acik.vurgu,
         foregroundColor: Colors.white,
-        elevation: 0,
+        elevation: 3,
+        shadowColor: M2yCam.acik.vurgu.withOpacity(0.55),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(M2yCam.yaricapKontrol),
         ),
@@ -1999,10 +2000,13 @@ Future<Size> _adjustRestoreMainWindowSize(double? width, double? height,
       .toDouble();
   double restoreWidth = width ?? defaultWidth;
   double restoreHeight = height ?? defaultHeight;
-  // Kaydedilmiş yükseklik üst sınırı aşıyorsa açılışta kompakt yüksekliğe döner (kullanıcı oturum içinde
+  // Kaydedilmiş ölçü üst sınırı aşıyorsa açılışta kompakt ölçüye döner (kullanıcı oturum içinde
   // pencereyi büyütebilir; bir sonraki açılış yine kompakt).
   if (kompakt && restoreHeight > kM2yAnaPencereAzamiYukseklik) {
     restoreHeight = defaultHeight;
+  }
+  if (kompakt && restoreWidth > kM2yAnaPencereAzamiGenislik) {
+    restoreWidth = defaultWidth;
   }
 
   if (restoreWidth < minWidth) {
@@ -3929,9 +3933,10 @@ Size getIncomingOnlyHomeSize() {
       Offset(magicWidth, kDesktopRemoteTabBarHeight + magicHeight);
 }
 
-/// M2YDesk tam sürüm ana penceresinin açılış boyutu ve açılışta izin verilen en büyük yükseklik.
-const Size kM2yAnaPencere = Size(960, 580);
-const double kM2yAnaPencereAzamiYukseklik = 640;
+/// M2YDesk tam sürüm ana penceresinin açılış boyutu ve açılışta izin verilen en büyük ölçüler.
+const Size kM2yAnaPencere = Size(760, 480);
+const double kM2yAnaPencereAzamiGenislik = 860;
+const double kM2yAnaPencereAzamiYukseklik = 540;
 
 Size getIncomingOnlySettingsSize() {
   return Size(768, 600);

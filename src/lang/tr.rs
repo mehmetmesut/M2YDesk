@@ -2,7 +2,7 @@ lazy_static::lazy_static! {
 pub static ref T: std::collections::HashMap<&'static str, &'static str> =
     [
         ("Status", "Durum"),
-        ("Your Desktop", "Sizin Masaüstünüz"),
+        ("Your Desktop", "Bu Bilgisayar"),
         ("desk_tip", "Masaüstünüze bu ID ve parola ile erişilebilir"),
         ("Password", "Parola"),
         ("Ready", "Hazır"),
@@ -780,5 +780,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Login account auth", "Giriş yapılıyor…"),
         ("Keyboard is remote, click to release", "Klavye uzakta, bırakmak için tıklayın"),
         ("m2y-server-unreachable", "Sunucuya şu anda ulaşılamıyor. Birazdan yeniden deneyin."),
+        ("Online", "Çevrimiçi"),
+        ("Offline", "Çevrimdışı"),
+        ("Copy", "Kopyala"),
     ].iter().cloned().collect();
 }

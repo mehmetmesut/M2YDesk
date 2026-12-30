@@ -3946,46 +3946,20 @@ fn m2y_start_self_service() -> ResultType<()> {
     Ok(())
 }
 
-/// M2YDesk Hızlı Destek: Windows kullanıcı oturumu açılışında otomatik başlatma.
-/// `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` altına uygulama adıyla mevcut exe
-/// yolunu yazar (exe taşındıysa her açılışta düzelir); `m2y-autostart` = "N" ise değeri siler.
-/// Yönetici izni gerektirmez. NOT: Run kaydı yalnızca kullanıcı oturum AÇTIĞINDA çalışır;
-/// kilit/giriş ekranında (oturum açılmadan) erişim için hizmet gerekir (tam M2YDesk kurulumu).
+/// M2YDesk Hızlı Destek (karar 30.12.2026): gözetimsiz erişim yok. Eski sürümlerin
+/// `HKCU\...\Run` altına yazdığı otomatik başlatma kaydı her açılışta silinir.
+/// Yönetici izni gerektirmez.
 #[cfg(feature = "m2y_qs")]
 pub fn m2y_sync_autostart() {
-    if !config::is_incoming_only() {
-        return;
-    }
-    if let Err(e) = m2y_sync_autostart_() {
-        log::error!("M2YDesk: otomatik başlatma kaydı güncellenemedi: {}", e);
-    }
-}
-
-#[cfg(feature = "m2y_qs")]
-fn m2y_sync_autostart_() -> ResultType<()> {
     const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-    let (run, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(RUN_KEY)?;
-    let name = crate::get_app_name();
-    if config::LocalConfig::get_option("m2y-autostart") == "N" {
-        match run.delete_value(&name) {
-            Ok(()) => log::info!("M2YDesk: otomatik başlatma kaydı kaldırıldı"),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e.into()),
-        }
-        return Ok(());
+    let sonuc = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey_with_flags(RUN_KEY, KEY_SET_VALUE)
+        .and_then(|run| run.delete_value(crate::get_app_name()));
+    match sonuc {
+        Ok(()) => log::info!("M2YDesk: eski otomatik başlatma kaydı kaldırıldı"),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => log::error!("M2YDesk: otomatik başlatma kaydı kaldırılamadı: {}", e),
     }
-    // `--m2y-arkaplan`: arayüz, oturum hazır olunca pencereyi küçültüp arka planda çalışır
-    // (flutter/lib/common/widgets/m2y_acilis.dart ile aynı değer).
-    let value = format!(
-        "\"{}\" --m2y-arkaplan",
-        std::env::current_exe()?.to_string_lossy()
-    );
-    let current: Option<String> = run.get_value(&name).ok();
-    if current.as_deref() != Some(value.as_str()) {
-        run.set_value(&name, &value)?;
-        log::info!("M2YDesk: otomatik başlatma kaydı güncellendi");
-    }
-    Ok(())
 }
 
 fn run_after_run_cmds(silent: bool) {

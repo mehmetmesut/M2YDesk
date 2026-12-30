@@ -291,5 +291,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("m2y-consent-accept", "I agree"),
         ("m2y-consent-decline", "Not now"),
         ("m2y-server-unreachable", "The server is temporarily unreachable. Please try again shortly."),
+        ("Online", "Online"),
+        ("Offline", "Offline"),
+        ("Copy", "Copy"),
     ].iter().cloned().collect();
 }

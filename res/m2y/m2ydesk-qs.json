@@ -22,10 +22,11 @@
     "hide-network-settings": "Y",
     "hide-proxy-settings": "Y",
     "hide-security-settings": "Y",
-    "m2y-require-auth": "Y"
+    "m2y-require-auth": "Y",
+    "verification-method": "use-temporary-password",
+    "approve-mode": ""
   },
   "default-settings": {
-    "lang": "tr",
-    "verification-method": "use-both-passwords"
+    "lang": "tr"
   }
 }

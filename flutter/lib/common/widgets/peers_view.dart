@@ -16,6 +16,8 @@ import 'package:window_manager/window_manager.dart';
 import '../../common.dart';
 import '../../models/peer_model.dart';
 import '../../models/platform_model.dart';
+import 'm2y_cam.dart';
+import 'm2y_peer_table.dart';
 import 'peer_card.dart';
 
 typedef PeerFilter = bool Function(Peer peer);
@@ -254,6 +256,7 @@ class _PeersViewState extends State<_PeersView>
             var peers = snapshot.data!;
             if (peers.length > 1000) peers = peers.sublist(0, 1000);
             gFFI.peerTabModel.setCurrentTabCachedPeers(peers);
+            final useDesktopTable = isDesktop && !bind.isIncomingOnly();
             buildOnePeer(Peer peer, bool isPortrait) {
               final visibilityChild = VisibilityDetector(
                 key: ValueKey(_cardId(peer.id)),
@@ -268,7 +271,12 @@ class _PeersViewState extends State<_PeersView>
               // and the peers change event will trigger _buildPeersView().
               return !isPortrait
                   ? Obx(() => peerCardUiType.value == PeerUiType.list
-                      ? Container(height: 45, child: visibilityChild)
+                      ? SizedBox(
+                          height: useDesktopTable
+                              ? M2yCam.satirYuksekligi
+                              : 45,
+                          child: visibilityChild,
+                        )
                       : peerCardUiType.value == PeerUiType.grid
                           ? SizedBox(
                               width: 220, height: 140, child: visibilityChild)
@@ -289,16 +297,46 @@ class _PeersViewState extends State<_PeersView>
                     },
                   )
                 : peerCardUiType.value == PeerUiType.list
-                    ? ListView.builder(
-                        controller: _scrollController,
-                        itemCount: peers.length,
-                        itemBuilder: (BuildContext context, int index) {
-                          return buildOnePeer(peers[index], false).marginOnly(
-                              right: space,
-                              top: index == 0 ? 0 : space / 2,
-                              bottom: space / 2);
-                        },
-                      )
+                    ? useDesktopTable
+                        // Tablo tek kabartma cam kartın içinde durur (bulanıklık yok: liste
+                        // büyük alan kaplar, kaydırmada kare süresini bozmasın).
+                        ? Container(
+                            margin: EdgeInsets.only(right: space, bottom: space),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: M2yCam.boslukSm,
+                              vertical: M2yCam.boslukXs,
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            decoration: M2yCam.yuzeyDekor(context).copyWith(
+                              boxShadow: M2yCam.kabartma(context),
+                            ),
+                            child: Column(
+                            children: [
+                              const M2yPeerTableHeader(),
+                              Expanded(
+                                child: ListView.builder(
+                                  controller: _scrollController,
+                                  itemCount: peers.length,
+                                  itemBuilder:
+                                      (BuildContext context, int index) {
+                                    return buildOnePeer(peers[index], false);
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                          )
+                        : ListView.builder(
+                            controller: _scrollController,
+                            itemCount: peers.length,
+                            itemBuilder: (BuildContext context, int index) {
+                              return buildOnePeer(peers[index], false)
+                                  .marginOnly(
+                                      right: space,
+                                      top: index == 0 ? 0 : space / 2,
+                                      bottom: space / 2);
+                            },
+                          )
                     : DynamicGridView.builder(
                         gridDelegate: SliverGridDelegateWithWrapping(
                             mainAxisSpacing: space / 2,

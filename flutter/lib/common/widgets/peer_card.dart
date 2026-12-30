@@ -1,4 +1,5 @@
 import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
+import 'package:flutter_hbb/common/widgets/m2y_peer_table.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -30,12 +31,14 @@ class _PeerCard extends StatefulWidget {
   final Peer peer;
   final PeerTabIndex tab;
   final Function(BuildContext, String) connect;
+  final Function(BuildContext, String) fileTransfer;
   final PopupMenuEntryBuilder popupMenuEntryBuilder;
 
   const _PeerCard(
       {required this.peer,
       required this.tab,
       required this.connect,
+      required this.fileTransfer,
       required this.popupMenuEntryBuilder,
       Key? key})
       : super(key: key);
@@ -94,6 +97,61 @@ class _PeerCardState extends State<_PeerCard>
 
   Widget _buildLandscape() {
     final peer = super.widget.peer;
+    if (isDesktop && !bind.isIncomingOnly()) {
+      return Obx(() {
+        if (peerCardUiType.value == PeerUiType.list) {
+          return _buildDesktopTableRow(context, peer);
+        }
+        return _buildClassicLandscape(peer);
+      });
+    }
+    return _buildClassicLandscape(peer);
+  }
+
+  Widget _buildDesktopTableRow(BuildContext context, Peer peer) {
+    hideUsernameOnCard ??=
+        bind.mainGetBuildinOption(key: kHideUsernameOnCard) == 'Y';
+    final hostOrUser = hideUsernameOnCard == true
+        ? peer.hostname
+        : '${peer.username}${peer.username.isNotEmpty && peer.hostname.isNotEmpty ? '@' : ''}${peer.hostname}';
+    final PeerTabModel peerTabModel = Provider.of(context);
+    final tagColors = _frontN(peer.tags, 25)
+        .map<Color>((e) => gFFI.abModel.getCurrentAbTagColor(e))
+        .toList();
+    return M2yPeerTableRow(
+      peer: peer,
+      hostOrUser: hostOrUser,
+      showNote: _showNote(peer),
+      showPasswordIcon: _shouldBuildPasswordIcon(peer),
+      multiSelectionMode: peerTabModel.multiSelectionMode,
+      selected: peerTabModel.isPeerSelected(peer.id),
+      tagColors: tagColors,
+      onTap: () {
+        if (peerTabModel.multiSelectionMode) {
+          peerTabModel.select(peer);
+        } else {
+          if (isMobile) {
+            widget.connect(context, peer.id);
+          } else {
+            peerTabModel.select(peer);
+          }
+        }
+      },
+      onDoubleTap: peerTabModel.multiSelectionMode
+          ? null
+          : () => widget.connect(context, peer.id),
+      onLongPress: () => peerTabModel.select(peer),
+      onSecondaryTap: (Offset pos) {
+        _menuPos = RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy);
+        _showPeerMenu(peer.id);
+      },
+      onConnect: () => widget.connect(context, peer.id),
+      onFileTransfer: () => widget.fileTransfer(context, peer.id),
+      actionMore: checkBoxOrActionMoreLandscape(peer, isTile: true),
+    );
+  }
+
+  Widget _buildClassicLandscape(Peer peer) {
     var deco = Rx<BoxDecoration?>(
       BoxDecoration(
         border: Border.all(color: Colors.transparent, width: _borderWidth),
@@ -520,6 +578,8 @@ abstract class BasePeerCard extends StatelessWidget {
       tab: tab,
       connect: (BuildContext context, String id) =>
           connectInPeerTab(context, peer, tab),
+      fileTransfer: (BuildContext context, String id) =>
+          connectInPeerTab(context, peer, tab, isFileTransfer: true),
       popupMenuEntryBuilder: _buildPopupMenuEntry,
     );
   }
@@ -1483,7 +1543,11 @@ Widget build_more(BuildContext context, {bool invert = false}) {
       onHover: (value) => hover.value = value,
       child: Obx(() => CircleAvatar(
           radius: 14,
-          backgroundColor: hover.value
+          backgroundColor: isDesktop
+              ? (hover.value
+                  ? M2yCam.girisDolgusu(context)
+                  : Colors.transparent)
+              : hover.value
               ? (invert
                   ? Theme.of(context).colorScheme.background
                   : Theme.of(context).scaffoldBackgroundColor)

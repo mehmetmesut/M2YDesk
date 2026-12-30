@@ -138,7 +138,8 @@ class M2yAuth {
         await bind.mainGetCommon(key: 'permanent-password-set') == 'true';
     // Bu arada sunucu oturumu reddetmiş olabilir (401).
     if (!_hasToken()) return _toLogin();
-    if (!hasPassword) {
+    // Hızlı Destek'te sabit parola yoktur (gözetimsiz erişim yok; karar 30.12.2026).
+    if (!hasPassword && !isQuickSupport) {
       stage.value = M2yAuthStage.setPassword;
       return;
     }

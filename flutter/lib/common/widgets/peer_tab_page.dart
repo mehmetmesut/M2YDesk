@@ -4,6 +4,7 @@ import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common/widgets/address_book.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
+import 'package:flutter_hbb/common/widgets/m2y_cam.dart';
 import 'package:flutter_hbb/common/widgets/my_group.dart';
 import 'package:flutter_hbb/common/widgets/peers_view.dart';
 import 'package:flutter_hbb/common/widgets/peer_card.dart';
@@ -83,6 +84,8 @@ class _PeerTabPageState extends State<PeerTabPage>
           : int.parse(uiType) == 1
               ? PeerUiType.tile
               : PeerUiType.list;
+    } else if (isDesktop && !bind.isIncomingOnly()) {
+      peerCardUiType.value = PeerUiType.list;
     }
     hideAbTagsPanel.value =
         bind.mainGetLocalOption(key: kOptionHideAbTagsPanel) == 'Y';
@@ -110,7 +113,9 @@ class _PeerTabPageState extends State<PeerTabPage>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Obx(() => SizedBox(
-              height: 32,
+              height: (isDesktop && !bind.isIncomingOnly())
+                  ? M2yCam.kontrolYuksekligi
+                  : 32,
               child: Container(
                 padding: stateGlobal.isPortrait.isTrue
                     ? EdgeInsets.symmetric(horizontal: 2)
@@ -136,6 +141,9 @@ class _PeerTabPageState extends State<PeerTabPage>
 
   Widget _createSwitchBar(BuildContext context) {
     final model = Provider.of<PeerTabModel>(context);
+    if (isDesktop && !bind.isIncomingOnly()) {
+      return _createDesktopPillSwitchBar(context, model);
+    }
     var counter = -1;
     return ReorderableListView(
         buildDefaultDragHandles: false,
@@ -186,10 +194,175 @@ class _PeerTabPageState extends State<PeerTabPage>
         }).toList());
   }
 
+  Widget _createDesktopPillSwitchBar(
+      BuildContext context, PeerTabModel model) {
+    var counter = -1;
+    final radius = BorderRadius.circular(M2yCam.yaricapKontrol);
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: ReorderableListView(
+        buildDefaultDragHandles: false,
+        onReorder: model.reorder,
+        scrollDirection: Axis.horizontal,
+        physics: const ClampingScrollPhysics(),
+        footer: _m2yCevrimiciDugmesi(context),
+        children: model.visibleEnabledOrderedIndexs.map((t) {
+          final selected = model.currentTab == t;
+          final hover = false.obs;
+          final label = model.tabTooltip(t);
+          counter += 1;
+          return ReorderableDragStartListener(
+            key: ValueKey(t),
+            index: counter,
+            child: Padding(
+              padding: const EdgeInsets.only(right: M2yCam.boslukXs),
+              child: Center(
+                child: Obx(() {
+                  final isHovered = hover.value;
+                  final textColor =
+                      selected ? M2yCam.metin(context) : M2yCam.ikincil(context);
+                  final bgColor = selected
+                      ? M2yCam.yuzey(context)
+                      : (isHovered
+                          ? M2yCam.girisDolgusu(context)
+                          : Colors.transparent);
+                  return Tooltip(
+                    preferBelow: false,
+                    message: label,
+                    child: InkWell(
+                      borderRadius: radius,
+                      onTap: isOptionFixed(kOptionPeerTabIndex)
+                          ? null
+                          : () async {
+                              await handleTabSelection(t);
+                              await bind.setLocalFlutterOption(
+                                k: kOptionPeerTabIndex,
+                                v: t.toString(),
+                              );
+                            },
+                      onHover: (value) => hover.value = value,
+                      child: Container(
+                        height: M2yCam.sekmeYuksekligi,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: M2yCam.sekmeYatayDolgu,
+                        ),
+                        decoration: BoxDecoration(
+                          color: bgColor,
+                          borderRadius: radius,
+                          border: Border.all(
+                            color: selected
+                                ? M2yCam.kenar(context)
+                                : Colors.transparent,
+                            width: M2yCam.cizgiKalinligi,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Icon(
+                              model.tabIcon(t),
+                              size: M2yCam.ikonKucuk,
+                              color: textColor,
+                            ),
+                            // Yalnız seçili sekmenin adı yazılır; ötekiler ipucunda.
+                            if (selected) ...[
+                              const SizedBox(width: M2yCam.boslukXs),
+                              Text(
+                                label,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  fontSize: M2yCam.yaziGovde,
+                                  fontWeight: FontWeight.w600,
+                                  color: textColor,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
   /// M2YDesk: sekme ikonlarının sağında "Çevrimiçi" süzgeci; açıkken tüm sekmelerde yalnız
   /// çevrimiçi cihazlar listelenir.
   Widget _m2yCevrimiciDugmesi(BuildContext context) {
     const yesil = Color.fromARGB(255, 50, 190, 166);
+    if (isDesktop && !bind.isIncomingOnly()) {
+      final hover = false.obs;
+      final radius = BorderRadius.circular(M2yCam.yaricapKontrol);
+      return Center(
+        child: Obx(() {
+          final acik = m2yYalnizCevrimici.value == 'Y';
+          final isHovered = hover.value;
+          final textColor =
+              acik ? M2yCam.metin(context) : M2yCam.ikincil(context);
+          final bgColor = acik
+              ? M2yCam.yuzey(context)
+              : (isHovered ? M2yCam.girisDolgusu(context) : Colors.transparent);
+          return Tooltip(
+            preferBelow: false,
+            message: acik
+                ? 'Tüm cihazları göster'
+                : 'Yalnız çevrimiçi cihazları göster',
+            child: InkWell(
+              borderRadius: radius,
+              onTap: () {
+                final v = acik ? '' : 'Y';
+                m2yYalnizCevrimici.value = v;
+                bind.setLocalFlutterOption(k: kM2yOptYalnizCevrimici, v: v);
+              },
+              onHover: (value) => hover.value = value,
+              child: Container(
+                height: M2yCam.sekmeYuksekligi,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: M2yCam.sekmeYatayDolgu,
+                ),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: acik ? M2yCam.kenar(context) : Colors.transparent,
+                    width: M2yCam.cizgiKalinligi,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.circle,
+                      size: M2yCam.durumNoktaBoyutu,
+                      color: acik ? yesil : yesil.withOpacity(0.55),
+                    ),
+                    const SizedBox(width: M2yCam.boslukXs),
+                    Text(
+                      translate('Online'),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        fontSize: M2yCam.yaziGovde,
+                        fontWeight: acik ? FontWeight.w600 : FontWeight.normal,
+                        color: textColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
+      );
+    }
     return Obx(() {
       final acik = m2yYalnizCevrimici.value == 'Y';
       final renk = acik
