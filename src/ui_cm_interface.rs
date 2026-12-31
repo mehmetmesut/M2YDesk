@@ -1529,15 +1529,47 @@ async fn read_empty_dirs(dir: &str, include_hidden: bool, tx: &UnboundedSender<D
 }
 
 #[cfg(not(any(target_os = "ios")))]
+const M2Y_DROP_TARGET_PREFIX: &str = "m2y-drop-target:";
+
+#[cfg(not(any(target_os = "ios")))]
+fn m2y_resolve_drop_target() -> PathBuf {
+    #[cfg(target_os = "windows")]
+    if let Some(p) = crate::platform::windows::m2y_open_explorer_folder() {
+        return p;
+    }
+    if let Some(p) = hbb_common::dirs_next::desktop_dir().filter(|p| p.is_dir()) {
+        return p;
+    }
+    Config::get_home()
+}
+
+#[cfg(not(any(target_os = "ios")))]
 async fn read_dir(dir: &str, include_hidden: bool, tx: &UnboundedSender<Data>) {
-    let path = {
-        if dir.is_empty() {
-            Config::get_home()
-        } else {
-            fs::get_path(dir)
-        }
+    let drop_id = dir
+        .strip_prefix(M2Y_DROP_TARGET_PREFIX)
+        .and_then(|s| s.parse::<i32>().ok())
+        .filter(|&id| id > 0);
+    let res = if let Some(id) = drop_id {
+        // Resolve Explorer/Desktop target off the async runtime thread.
+        spawn_blocking(move || {
+            let path = m2y_resolve_drop_target();
+            fs::read_dir(&path, include_hidden).map(|mut fd| {
+                fd.id = id;
+                fd
+            })
+        })
+        .await
+    } else {
+        let path = {
+            if dir.is_empty() {
+                Config::get_home()
+            } else {
+                fs::get_path(dir)
+            }
+        };
+        spawn_blocking(move || fs::read_dir(&path, include_hidden)).await
     };
-    if let Ok(Ok(fd)) = spawn_blocking(move || fs::read_dir(&path, include_hidden)).await {
+    if let Ok(Ok(fd)) = res {
         let mut msg_out = Message::new();
         let mut file_response = FileResponse::new();
         file_response.set_dir(fd);
@@ -1751,6 +1783,27 @@ mod tests {
                 _ => panic!("unexpected data"),
             }
             let _ = fs::remove_dir_all(&dir);
+        });
+    }
+
+    #[test]
+    #[cfg(not(any(target_os = "ios")))]
+    fn read_dir_drop_target_success() {
+        let rt = Runtime::new().unwrap();
+        rt.block_on(async {
+            let (tx, mut rx) = unbounded_channel();
+            super::read_dir("m2y-drop-target:7", false, &tx).await;
+
+            match rx.recv().await.unwrap() {
+                Data::RawMessage(bytes) => {
+                    let mut msg = Message::new();
+                    msg.merge_from_bytes(&bytes).unwrap();
+                    let fd = msg.file_response().dir();
+                    assert_eq!(fd.id, 7);
+                    assert!(std::path::Path::new(&fd.path).is_dir());
+                }
+                _ => panic!("unexpected data"),
+            }
         });
     }
 

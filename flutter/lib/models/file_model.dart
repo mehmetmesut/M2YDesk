@@ -471,6 +471,38 @@ class FileController {
     return await _openDirectoryPath(path, isBack: isBack);
   }
 
+  // M2YDesk: karşı tarafta açık olan Gezgin klasörünü, yoksa masaüstünü açar; bulunamazsa null.
+  Future<DirectoryData?> m2yOpenDropTarget() async {
+    options.value.isWindows =
+        rootState.target?.ffiModel.pi.platform == kPeerPlatformWindows;
+    final isWindows = options.value.isWindows;
+    try {
+      final id = JobController.jobID.next();
+      // Yanıt gönderimden önce gelemesin diye önce kaydedilir.
+      final reply = fileFetcher.registerReadRecursiveTask(id)..ignore();
+      await bind.sessionReadRemoteDir(
+          sessionId: sessionId,
+          path: 'm2y-drop-target:$id',
+          includeHidden: options.value.showHidden);
+      final fd = await reply;
+      fd.id = 0;
+      fd.format(isWindows, sort: sortBy.value);
+      pushHistory();
+      directory.value = fd;
+      return directoryData();
+    } catch (e) {
+      debugPrint("m2yOpenDropTarget: $e");
+    }
+    // Eski sürüm eş yanıt vermez.
+    final home = options.value.home;
+    if (isWindows &&
+        home.isNotEmpty &&
+        await openDirectory(PathUtil.join(home, 'Desktop', isWindows))) {
+      return directoryData();
+    }
+    return null;
+  }
+
   Future<bool> _openDirectoryPath(String path, {bool isBack = false}) async {
     if (!isBack) {
       pushHistory();

@@ -1217,6 +1217,19 @@ pub fn get_active_user_home() -> Option<PathBuf> {
     None
 }
 
+pub fn m2y_open_explorer_folder() -> Option<PathBuf> {
+    extern "C" {
+        fn m2y_open_explorer_folder(out: *mut u16, n: u32) -> u32;
+    }
+    let mut buf = vec![0u16; 32768];
+    let n = unsafe { m2y_open_explorer_folder(buf.as_mut_ptr(), buf.len() as u32) } as usize;
+    if n == 0 || n > buf.len() {
+        return None;
+    }
+    let path = PathBuf::from(OsString::from_wide(&buf[..n]));
+    path.is_dir().then_some(path)
+}
+
 #[cfg(not(feature = "flutter"))]
 #[inline]
 pub fn portable_service_logon_helper_paths() -> Option<(PathBuf, PathBuf)> {

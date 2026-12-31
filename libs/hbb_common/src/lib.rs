@@ -42,6 +42,7 @@ pub use tokio_socks::TargetAddr;
 pub mod password_security;
 pub use chrono;
 pub use directories_next;
+pub use dirs_next;
 pub use libc;
 pub mod keyboard;
 pub use base64;

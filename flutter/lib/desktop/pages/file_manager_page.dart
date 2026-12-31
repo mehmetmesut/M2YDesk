@@ -99,6 +99,7 @@ class _FileManagerPageState extends State<FileManagerPage>
   late FFI _ffi;
   Worker? _m2yPendingDropWorker;
   final List<String> _m2yPendingDropPaths = [];
+  Future<void> _m2yDropQueue = Future.value();
 
   FileModel get model => _ffi.fileModel;
   JobController get jobController => model.jobController;
@@ -385,7 +386,7 @@ class _FileManagerPageState extends State<FileManagerPage>
   void m2ySendDroppedFiles(List<String> paths) {
     if (paths.isEmpty) return;
     if (model.remoteController.directory.value.path.isNotEmpty) {
-      _m2ySendLocalPaths(paths);
+      _m2yEnqueueDropSend(List<String>.from(paths));
       return;
     }
     // M2YDesk: uzak dizin henüz açılmadıysa ilk dolduğunda gönder.
@@ -399,13 +400,27 @@ class _FileManagerPageState extends State<FileManagerPage>
         final pending = List<String>.from(_m2yPendingDropPaths);
         _m2yPendingDropPaths.clear();
         if (mounted && pending.isNotEmpty) {
-          _m2ySendLocalPaths(pending);
+          _m2yEnqueueDropSend(pending);
         }
       },
     );
   }
 
-  void _m2ySendLocalPaths(List<String> paths) {
+  void _m2yEnqueueDropSend(List<String> paths) {
+    // Serialize drop-target opens so rapid drops do not collide on fetchDirectory.
+    _m2yDropQueue = _m2yDropQueue.then((_) async {
+      try {
+        if (!mounted) return;
+        final target = await model.remoteController.m2yOpenDropTarget();
+        if (!mounted) return;
+        _m2ySendLocalPaths(paths, target: target);
+      } catch (e) {
+        debugPrint("m2ySendDroppedFiles failed: $e");
+      }
+    });
+  }
+
+  void _m2ySendLocalPaths(List<String> paths, {DirectoryData? target}) {
     final items = SelectedItems(isLocal: true);
     for (final p in paths) {
       final type = FileSystemEntity.typeSync(p);
@@ -429,7 +444,7 @@ class _FileManagerPageState extends State<FileManagerPage>
     }
     if (items.items.isEmpty) return;
     model.localController
-        .sendFiles(items, model.remoteController.directoryData());
+        .sendFiles(items, target ?? model.remoteController.directoryData());
   }
 
   void handleDragDone(DropDoneDetails details, bool isLocal) {

@@ -9,11 +9,18 @@
 #include <string>
 #include <memory>
 #include <shlobj.h> // NOLINT(build/include_order)
+#include <exdisp.h>
+#include <shlguid.h>
+#include <dwmapi.h>
+#include <wrl/client.h>
 #include <userenv.h>
 #include <versionhelpers.h>
 #include <vector>
 #include <sddl.h>
 #include <memory>
+
+#pragma comment(lib, "dwmapi.lib")
+#pragma comment(lib, "uuid.lib")
 
 extern "C" uint32_t get_session_user_info(PWSTR bufin, uint32_t nin, uint32_t id);
 
@@ -1055,4 +1062,200 @@ static bool InitXpsPrint()
     }
 
 #pragma warning(pop)
+}
+
+struct M2yExplorerItem
+{
+    HWND topHwnd;
+    HWND tabHwnd;
+    std::wstring path;
+};
+
+struct M2yEnumCtx
+{
+    const std::vector<M2yExplorerItem> *items;
+    std::wstring found;
+};
+
+static BOOL CALLBACK m2y_enum_explorer_proc(HWND hwnd, LPARAM lParam)
+{
+    auto *ctx = reinterpret_cast<M2yEnumCtx *>(lParam);
+    if (!IsWindowVisible(hwnd) || IsIconic(hwnd))
+    {
+        return TRUE;
+    }
+    bool hasMatch = false;
+    for (const auto &item : *ctx->items)
+    {
+        if (item.topHwnd == hwnd)
+        {
+            hasMatch = true;
+            break;
+        }
+    }
+    if (!hasMatch)
+    {
+        return TRUE;
+    }
+    DWORD cloaked = 0;
+    if (SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked != 0)
+    {
+        return TRUE;
+    }
+    // Windows 11 tabs share one top HWND; match only the active tab.
+    HWND activeTab = FindWindowExW(hwnd, NULL, L"ShellTabWindowClass", NULL);
+    for (const auto &item : *ctx->items)
+    {
+        if (item.topHwnd == hwnd && (activeTab == NULL || activeTab == item.tabHwnd))
+        {
+            ctx->found = item.path;
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+static std::wstring m2y_find_top_explorer_folder()
+{
+    using Microsoft::WRL::ComPtr;
+
+    ComPtr<IShellWindows> shellWindows;
+    if (FAILED(CoCreateInstance(
+            CLSID_ShellWindows,
+            nullptr,
+            CLSCTX_ALL,
+            IID_IShellWindows,
+            reinterpret_cast<void **>(shellWindows.GetAddressOf()))) ||
+        !shellWindows)
+    {
+        return {};
+    }
+
+    long count = 0;
+    if (FAILED(shellWindows->get_Count(&count)) || count <= 0)
+    {
+        return {};
+    }
+
+    std::vector<M2yExplorerItem> items;
+    std::vector<wchar_t> pathBuf(32768);
+    for (long i = 0; i < count; ++i)
+    {
+        VARIANT idx;
+        VariantInit(&idx);
+        idx.vt = VT_I4;
+        idx.lVal = i;
+
+        ComPtr<IDispatch> disp;
+        if (FAILED(shellWindows->Item(idx, disp.GetAddressOf())) || !disp)
+        {
+            continue;
+        }
+
+        ComPtr<IWebBrowserApp> browser;
+        if (FAILED(disp->QueryInterface(IID_IWebBrowserApp, reinterpret_cast<void **>(browser.GetAddressOf()))) || !browser)
+        {
+            continue;
+        }
+
+        SHANDLE_PTR hwndVal = 0;
+        if (FAILED(browser->get_HWND(&hwndVal)) || !hwndVal)
+        {
+            continue;
+        }
+        HWND topHwnd = reinterpret_cast<HWND>(hwndVal);
+
+        ComPtr<IServiceProvider> sp;
+        if (FAILED(browser->QueryInterface(IID_IServiceProvider, reinterpret_cast<void **>(sp.GetAddressOf()))) || !sp)
+        {
+            continue;
+        }
+
+        ComPtr<IShellBrowser> shellBrowser;
+        if (FAILED(sp->QueryService(SID_STopLevelBrowser, IID_IShellBrowser, reinterpret_cast<void **>(shellBrowser.GetAddressOf()))) || !shellBrowser)
+        {
+            continue;
+        }
+
+        HWND tabHwnd = nullptr;
+        if (FAILED(shellBrowser->GetWindow(&tabHwnd)) || !tabHwnd)
+        {
+            continue;
+        }
+
+        ComPtr<IShellView> shellView;
+        if (FAILED(shellBrowser->QueryActiveShellView(shellView.GetAddressOf())) || !shellView)
+        {
+            continue;
+        }
+
+        ComPtr<IFolderView> folderView;
+        if (FAILED(shellView->QueryInterface(IID_IFolderView, reinterpret_cast<void **>(folderView.GetAddressOf()))) || !folderView)
+        {
+            continue;
+        }
+
+        ComPtr<IPersistFolder2> persistFolder;
+        if (FAILED(folderView->GetFolder(IID_IPersistFolder2, reinterpret_cast<void **>(persistFolder.GetAddressOf()))) || !persistFolder)
+        {
+            continue;
+        }
+
+        PIDLIST_ABSOLUTE pidl = nullptr;
+        if (FAILED(persistFolder->GetCurFolder(&pidl)) || !pidl)
+        {
+            continue;
+        }
+
+        pathBuf[0] = L'\0';
+        BOOL ok = SHGetPathFromIDListEx(pidl, pathBuf.data(), static_cast<DWORD>(pathBuf.size()), GPFIDL_DEFAULT);
+        CoTaskMemFree(pidl);
+        if (!ok || pathBuf[0] == L'\0')
+        {
+            continue;
+        }
+
+        items.push_back(M2yExplorerItem{topHwnd, tabHwnd, std::wstring(pathBuf.data())});
+    }
+
+    if (items.empty())
+    {
+        return {};
+    }
+
+    M2yEnumCtx ctx{&items, {}};
+    EnumWindows(m2y_enum_explorer_proc, reinterpret_cast<LPARAM>(&ctx));
+    return ctx.found;
+}
+
+extern "C"
+{
+    uint32_t m2y_open_explorer_folder(wchar_t *out, uint32_t n)
+    {
+        if (!out || n == 0)
+        {
+            return 0;
+        }
+        HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        if (FAILED(hr) && hr != RPC_E_CHANGED_MODE)
+        {
+            return 0;
+        }
+        // Release all COM objects in helper before CoUninitialize.
+        std::wstring path = m2y_find_top_explorer_folder();
+        if (SUCCEEDED(hr))
+        {
+            CoUninitialize();
+        }
+        if (path.empty() || path.size() > n)
+        {
+            return 0;
+        }
+        memcpy(out, path.data(), path.size() * sizeof(wchar_t));
+        if (path.size() < n)
+        {
+            out[path.size()] = L'\0';
+        }
+        return static_cast<uint32_t>(path.size());
+    }
 }
