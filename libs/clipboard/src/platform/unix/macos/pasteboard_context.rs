@@ -15,13 +15,12 @@ use objc2_app_kit::{NSPasteboard, NSPasteboardTypeFileURL};
 use objc2_foundation::{NSArray, NSString};
 use std::{
     io,
-    path::Path,
+    path::{Path, PathBuf},
     sync::{
-        mpsc::{channel, Receiver, RecvTimeoutError, Sender},
+        mpsc::{channel, Receiver, Sender},
         Arc, Mutex,
     },
     thread,
-    time::Duration,
 };
 
 lazy_static::lazy_static! {
@@ -137,44 +136,33 @@ impl PasteboardContext {
 
     fn init_thread_remove_file(rx: Receiver<String>) -> thread::JoinHandle<()> {
         thread::spawn(move || {
-            let mut cur_file: Option<String> = None;
-            loop {
-                match rx.recv_timeout(Duration::from_secs(30)) {
-                    Ok(path) => {
-                        if let Some(file) = cur_file.take() {
-                            if !file.is_empty() {
-                                std::fs::remove_file(&file).ok();
-                            }
-                        }
-                        if !path.is_empty() {
-                            cur_file = Some(path);
-                        }
-                    }
-                    Err(e) => {
-                        if let Some(file) = cur_file.take() {
-                            if !file.is_empty() {
-                                std::fs::remove_file(&file).ok();
-                            }
-                        }
-                        if e == RecvTimeoutError::Disconnected {
-                            break;
-                        }
-                    }
+            // The placeholder must live as long as it is on the pasteboard: our own clipboard
+            // listener reads the url right after the copy, so a timeout here would start at the
+            // copy, not at the paste, and later pastes would silently do nothing.
+            let mut cur_file = String::new();
+            while let Ok(path) = rx.recv() {
+                if !cur_file.is_empty() {
+                    std::fs::remove_file(&cur_file).ok();
                 }
+                cur_file = path;
+            }
+            if !cur_file.is_empty() {
+                std::fs::remove_file(&cur_file).ok();
             }
         })
     }
 
     // Just removing the file can also make paste option in the context menu disappear.
     fn empty_clipboard_(&mut self, _conn_id: i32) -> bool {
+        self.observer.lock().unwrap().stop();
         self.tx_remove_file
             .as_ref()
             .map(|tx| tx.send("".to_string()).ok());
         true
     }
 
-    fn temp_files_count() -> usize {
-        let mut count = 0;
+    fn temp_files() -> Vec<PathBuf> {
+        let mut files = vec![];
         if let Ok(entries) = std::fs::read_dir("/tmp") {
             for entry in entries {
                 if let Ok(entry) = entry {
@@ -183,7 +171,7 @@ impl PasteboardContext {
                         if let Some(file_name) = path.file_name() {
                             if let Some(file_name_str) = file_name.to_str() {
                                 if file_name_str.starts_with(TEMP_FILE_PREFIX) {
-                                    count += 1;
+                                    files.push(path.clone());
                                 }
                             }
                         }
@@ -191,22 +179,19 @@ impl PasteboardContext {
                 }
             }
         }
-        count
+        files
     }
 
     fn server_clip_file_(&mut self, conn_id: i32, msg: ClipboardFile) -> Result<(), CliprdrError> {
         match msg {
             ClipboardFile::FormatList { format_list } => {
-                let temp_files = Self::temp_files_count();
-                if temp_files >= 3 {
-                    // The temp files should be 0 or 1 in normal case.
-                    // We should not continue to paste files if there are more than 3 temp files.
-                    return Err(CliprdrError::CommonError {
-                        description: format!(
-                            "too many temp files, current: {}, limit: {}",
-                            temp_files, 3
-                        ),
-                    });
+                // The temp files should be 0 or 1 in normal case.
+                // More are leftovers of processes that quit with files on the pasteboard.
+                let temp_files = Self::temp_files();
+                if temp_files.len() >= 3 {
+                    for file in temp_files {
+                        std::fs::remove_file(&file).ok();
+                    }
                 }
 
                 let task_lock = self.paste_task.lock().unwrap();
@@ -400,7 +385,7 @@ fn handle_paste_result(task_info: &PasteObserverInfo) {
         .unwrap()
         .replace(task_info.clone());
     // to-do: add a timeout to clear data in `PASTE_OBSERVER_INFO`.
-    std::fs::remove_file(&task_info.source_path).ok();
+    // Keep `source_path`, the same copy can be pasted again.
     std::fs::remove_file(&task_info.target_path).ok();
     let data = ClipboardFile::FormatDataRequest {
         requested_format_id: task_info.file_descriptor_id,
@@ -434,8 +419,8 @@ pub fn create_pasteboard_context() -> ResultType<Box<PasteboardContext>> {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn test_temp_files_count() {
-        let mut c = super::PasteboardContext::temp_files_count();
+    fn test_temp_files() {
+        let mut c = super::PasteboardContext::temp_files().len();
 
         let mut created_files = vec![];
         for _ in 0..10 {
@@ -450,7 +435,7 @@ mod tests {
             }
         }
 
-        assert_eq!(c, super::PasteboardContext::temp_files_count());
+        assert_eq!(c, super::PasteboardContext::temp_files().len());
 
         // Clean up the created files.
         for file in created_files {
