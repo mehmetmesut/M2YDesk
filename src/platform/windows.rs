@@ -3288,6 +3288,90 @@ fn get_directory_size_kb(path: &str) -> u64 {
     total_size / 1024
 }
 
+fn m2y_update_verify_pairs(
+    src_exe: &str,
+    dst_exe: &str,
+    install_dir: &str,
+) -> Vec<(PathBuf, PathBuf)> {
+    let mut pairs = vec![(PathBuf::from(src_exe), PathBuf::from(dst_exe))];
+    if let Some(src_dir) = Path::new(src_exe).parent() {
+        let src_dll = src_dir.join("librustdesk.dll");
+        if src_dll.is_file() {
+            pairs.push((src_dll, Path::new(install_dir).join("librustdesk.dll")));
+        }
+    }
+    pairs
+}
+
+fn m2y_update_retry_and_reg_cmds(
+    pairs: &[(PathBuf, PathBuf)],
+    app_name: &str,
+    filter: &str,
+    copy_raw: &str,
+    rename_exe: &str,
+    reg_cmd: &str,
+) -> String {
+    let compare = pairs
+        .iter()
+        .map(|(src, dst)| {
+            format!(
+                "comp \"{}\" \"{}\" /M",
+                src.to_string_lossy(),
+                dst.to_string_lossy()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" && ");
+    let rename_trimmed = rename_exe.trim();
+    let rename_part = if rename_trimmed.is_empty() {
+        String::new()
+    } else {
+        format!(" & {rename_trimmed}")
+    };
+    let copy_raw = copy_raw.trim();
+    // `fc /b` prints every differing byte (a minute per file), `comp` stops after ten.
+    // No goto labels: unsafe with chcp 65001.
+    let retry = format!(
+        "for /L %%i in (1,1,5) do ( ({compare}) >nul 2>&1 || ( taskkill /F /IM {app_name}.exe{filter} & ping -n 3 127.0.0.1 >nul & {copy_raw}{rename_part} ) )"
+    );
+    let reg_lines: Vec<&str> = reg_cmd
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
+    if reg_lines.is_empty() {
+        retry
+    } else {
+        format!(
+            "{retry}\n({compare}) >nul 2>&1 && (\n{}\n)",
+            reg_lines.join("\n")
+        )
+    }
+}
+
+fn m2y_verify_updated_files(pairs: &[(PathBuf, PathBuf)]) -> bool {
+    for (src, dst) in pairs {
+        match (std::fs::read(src), std::fs::read(dst)) {
+            (Ok(a), Ok(b)) if a == b => {}
+            (Ok(_), Ok(_)) => {
+                log::error!("Update file mismatch: src={:?}, dst={:?}", src, dst);
+                return false;
+            }
+            (a, b) => {
+                log::error!(
+                    "Update file verify failed: src={:?} ({:?}), dst={:?} ({:?})",
+                    src,
+                    a.err(),
+                    dst,
+                    b.err()
+                );
+                return false;
+            }
+        }
+    }
+    true
+}
+
 pub fn update_me(debug: bool) -> ResultType<()> {
     let app_name = crate::get_app_name();
     let src_exe = std::env::current_exe()?.to_string_lossy().to_string();
@@ -3433,14 +3517,25 @@ reg add {subkey} /f /v EstimatedSize /t REG_DWORD /d {size}
     // while I cannot find them by `tasklist` or the methods above.
     // There's should be 4 processes running: service, server, tray and main window.
     // But only 2 processes are shown in the tasklist.
+    let copy_raw = copy_raw_cmd(&src_exe, &exe, &path)?;
+    let rename_exe = rename_exe_cmd(&src_exe, &path)?;
+    let verify_pairs = m2y_update_verify_pairs(&src_exe, &exe, &path);
+    let retry_and_reg = m2y_update_retry_and_reg_cmds(
+        &verify_pairs,
+        &app_name,
+        &filter,
+        &copy_raw,
+        &rename_exe,
+        &reg_cmd,
+    );
     let cmds = format!(
         "
 chcp 65001
 sc stop {app_name}
 taskkill /F /IM {app_name}.exe{filter}
-{reg_cmd}
 {copy_exe}
 {rename_exe}
+{retry_and_reg}
 {remove_meta_toml}
 {m2y_tuning}
 {restore_service_cmd}
@@ -3450,7 +3545,8 @@ taskkill /F /IM {app_name}.exe{filter}
     ",
         app_name = app_name,
         copy_exe = copy_exe_cmd(&src_exe, &exe, &path)?,
-        rename_exe = rename_exe_cmd(&src_exe, &path)?,
+        rename_exe = rename_exe,
+        retry_and_reg = retry_and_reg,
         remove_meta_toml = remove_meta_toml_cmd(is_msi.unwrap_or(true), &path),
         // M2YDesk: güncellemede de mevcut hizmete gecikmeli başlangıç/kurtarma/başlatma izni.
         // Hizmet yoksa (kullanıcı durdurmuş) sc hata verir, betik devam eder.
@@ -3516,6 +3612,11 @@ taskkill /F /IM {app_name}.exe{filter}
     };
 
     run_cmds(cmds, debug, "update")?;
+
+    if !m2y_verify_updated_files(&verify_pairs) {
+        log::error!("Update failed: files in use");
+        bail!("Update failed: files in use");
+    }
 
     std::thread::sleep(std::time::Duration::from_millis(2000));
     log::info!("Update completed.");
@@ -4862,6 +4963,53 @@ mod tests {
         assert_eq!(chr, Some('a'));
         let chr = get_char_from_vk(VK_ESCAPE as u32); // VK_ESC
         assert_eq!(chr, None)
+    }
+
+    #[test]
+    fn test_m2y_update_retry_and_reg_cmds() {
+        let pairs = vec![
+            (
+                PathBuf::from(r"C:\Temp Dir\pkg\M2YDesk.exe"),
+                PathBuf::from(r"C:\Program Files\M2YDesk\M2YDesk.exe"),
+            ),
+            (
+                PathBuf::from(r"C:\Temp Dir\pkg\librustdesk.dll"),
+                PathBuf::from(r"C:\Program Files\M2YDesk\librustdesk.dll"),
+            ),
+        ];
+        let copy_raw =
+            r#"XCOPY "C:\Temp Dir\pkg" "C:\Program Files\M2YDesk" /Y /E /H /C /I /K /R /Z"#;
+        let reg_cmd = r#"reg add HKLM\Test /f /v Version /t REG_SZ /d "1.0.20""#;
+        let batch = m2y_update_retry_and_reg_cmds(
+            &pairs,
+            "M2YDesk",
+            r#" /FI "PID ne 123""#,
+            copy_raw,
+            "",
+            reg_cmd,
+        );
+        assert!(!batch.to_ascii_lowercase().contains("goto"));
+        assert!(batch.contains("M2YDesk.exe"));
+        assert!(batch.contains("librustdesk.dll"));
+        assert!(batch.contains(r#""C:\Temp Dir\pkg\M2YDesk.exe""#));
+        assert!(batch.contains(r#""C:\Program Files\M2YDesk\M2YDesk.exe""#));
+        assert!(batch.contains(r#""C:\Temp Dir\pkg\librustdesk.dll""#));
+        assert!(batch.contains(r#""C:\Program Files\M2YDesk\librustdesk.dll""#));
+        assert!(batch.contains("for /L %%i in (1,1,5) do"));
+        assert!(batch.contains(reg_cmd));
+
+        let batch_rename = m2y_update_retry_and_reg_cmds(
+            &pairs[..1],
+            "M2YDesk",
+            r#" /FI "PID ne 123""#,
+            copy_raw,
+            "\n move /Y \"C:\\Program Files\\M2YDesk\\setup.exe\" \"C:\\Program Files\\M2YDesk\\m2ydesk.exe\"\n",
+            reg_cmd,
+        );
+        assert!(!batch_rename.to_ascii_lowercase().contains("goto"));
+        assert!(batch_rename.contains(
+            r#"& move /Y "C:\Program Files\M2YDesk\setup.exe" "C:\Program Files\M2YDesk\m2ydesk.exe" ) )"#
+        ));
     }
 
     #[cfg(not(target_pointer_width = "64"))]
