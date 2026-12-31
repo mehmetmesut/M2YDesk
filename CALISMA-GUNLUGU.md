@@ -150,3 +150,5 @@
 - 31.12.2026 08:20 · Kullanıcının Windows bilgisayarı 1.0.18 oldu; dosyalar yayınla aynı, hizmet çalışıyor, ana pencere açılmadan çevrimiçi; uygulama açılınca oturum 3650 güne uzadı · Tamamlandı (yeniden başlatma, onaylı kullanıcı ve iPhone bağlantısı denenmedi)
 - 31.12.2026 08:20 · Store Submission 7: 1.0.18 MSIX doğrulandı, açıklamadan parola ifadesi çıkarıldı, Yenilikler 1.0.18; geçici adres silindi · Beklemede (kullanıcı Submit edecek)
 - 31.12.2026 08:20 · Mac 1.0.17'de kaldı; ağda yanıt vermiyor (uykuda ya da kapalı) · Beklemede
+- 31.12.2026 09:00 · Store Submission 7: açıklama ve kısa açıklamada "onayınızla" düzeltildi, Hızlı Destek’te artık olmayan "Açılışta başlat" cümlesi ve özelliği çıkarıldı, iki ekran görüntüsü 1.0.18 arayüzüyle yenilendi (yerel-onizleme/store, üretici: store-gorsel-uret.py) · Beklemede (kullanıcı Submit edecek)
+- 31.12.2026 09:08 · Site: ana sayfadaki "yalnızca sizin onayınızla" ve gizlilik politikasındaki "Açılışta başlat" ifadeleri 1.0.18 davranışına göre düzeltildi, yayımlandı ve canlıda doğrulandı (yedek: sunucuda /root/site-yedek-20261231) · Tamamlandı
