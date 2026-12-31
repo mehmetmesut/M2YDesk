@@ -4011,6 +4011,10 @@ pub fn m2y_try_start_service_on_launch() {
         M2Y_SERVICE_AUTOSTART_FAILED.store(true, Ordering::Relaxed);
         return;
     }
+    // core_main tepsi denetimini hizmet henüz kapalıyken yaptı; simge "Çıkış"tan sonra da gelsin.
+    if is_cur_exe_the_installed() && !crate::check_process("--tray", true) {
+        allow_err!(crate::run_me(vec!["--tray"]));
+    }
     // Hizmet kullanıcı oturumunda `--server` başlatır; IPC hazır olana dek kısa süre bekle.
     for _ in 0..15 {
         if ipc::get_config("id").is_ok() {
