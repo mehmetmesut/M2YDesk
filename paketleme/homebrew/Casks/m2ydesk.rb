@@ -1,6 +1,6 @@
 cask "m2ydesk" do
-  version "1.0.18"
-  sha256 "ed53cd2504a0807919ee16d4ce5f137b3ad15d052df98bac07f827b08f5586c5"
+  version "1.0.19"
+  sha256 "57adc7c6cf6bae7bbafb57156acd84a414f47c91e5a212c1cc7f13d6000824bd"
 
   url "https://github.com/mehmetmesut/M2YDesk/releases/download/v#{version}/M2YDesk-#{version}-aarch64.dmg",
       verified: "github.com/mehmetmesut/M2YDesk/"
