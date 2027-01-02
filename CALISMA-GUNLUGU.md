@@ -162,3 +162,17 @@
 - 31.12.2026 21:20 · Store Submission 7: 1.0.18 yerine 1.0.20 MSIX (özet GitHub ile aynı, yalnız internetClient + runFullTrust) yüklendi ve doğrulandı, tr-TR Yenilikler 1.0.20; geçici adres silindi. Plesk "lisans 0 siteye izin veriyor" uyarısı verdi, site çalışıyor · Beklemede (kullanıcı Submit edecek, Plesk lisansına bakılacak)
 - 31.12.2026 23:10 · Windows: tepsiden Çıkış sonrası uygulama yeniden açılınca simge gelmiyordu (denetim hizmet başlamadan yapılıyordu); m2y_try_start_service_on_launch hizmeti başlatınca simgeyi de açıyor · sözdizimi denetlendi, tam derleme ve canlı deneme yapılmadı, commit edilmedi · Devam (sonraki sürümle derlenecek)
 - 31.12.2026 23:42 · 1.0.21 dört platformda derlendi (çalışma 53030026554), siteye imzalı yayımlandı (asgari 1.0.15), Homebrew 1.0.21; özetler GitHub ile aynı, sunucu denetimi 18/18. Bu bilgisayar (109 dosya, 0 fark) ve Mac 1.0.21 oldu; Çıkış adımlarından sonra yeniden açılınca simgenin geldiği canlı denendi. Store taslağı 1.0.20 · Tamamlandı (Mac-Windows sürükle-bırak denemesi bekliyor)
+
+- **02.01.2027 00:40** · Sunucu disk uyarısı (%86, sınır %85) · Neden: Plesk gece yedeği yeni yedeği bitirmeden eskisini silmiyor (geçici ~10 GB) ve diskte ~9 GB kullanılmayan artık vardı. `server/scripts/disk-temizlik.sh` eklendi, her gün 23:40'ta çalışıyor; yalnız apt paketlerini, M2YDesk derleme birimlerini ve iki Rust imajını siler · Disk %76 → %66, kapsayıcılar ve site çalışıyor · Tamamlandı (yedek sırasındaki tepe değeri bir sonraki gece yedeğinde görülecek)
+
+- **02.01.2027 01:10** · `byd.mehmetmesut.com` kaldırıldı (yeni adres byddash.com) · Alan adı, DNS, site klasörü, `byd-dosyalar` ve `m2ynav-api` kapsayıcısı ile imajları silindi; dosyalar önce kullanıcının Belgeler klasörüne kopyalandı (27/27 özet aynı) · byddash.com önce/sonra aynı yanıtları verdi, diğer siteler ve servisler çalışıyor · Tamamlandı (`m2ynav` veritabanı ve `/opt/m2ynav` bilerek duruyor; lisans imzalama anahtarının yenilenmesi açık)
+
+- **02.01.2027 01:30** · Eski BYD kayıtlarının byddash.com'a taşındığı denetlendi (yalnız okuma) · 7 üye, 5 cihaz, 4 plan, 1 yönetici ve 10 denetim kaydının hepsi yenisinde; yalnız 2 eski Store oturumu yok. Lisans anahtarı yeni sunucuda farklı, yenileme gerekmiyor · Tamamlandı (eski `m2ynav` veritabanını silme kararı kullanıcıda)
+
+- **02.01.2027 09:05** · Eski `m2ynav` veritabanı, kullanıcısı ve `/opt/m2ynav` silindi (kullanıcı onayıyla) · Listeden yalnız `m2ynav` eksildi; 8 kapsayıcı çalışıyor, üç site 200 · Tamamlandı
+
+- **02.01.2027 09:05** · Kullanılan cihaz listelerde ve arama önerilerinde gizlendi; kendi numarasına bağlantı engellendi (`peers_view.dart`, `autocomplete.dart`, `connect()`, `newSession`) · 83 test geçti (5 yeni) · Kod hazır, derlenmedi ve yayınlanmadı
+
+- **02.01.2027 10:20** · 1.0.22 derlendi, siteye ve Homebrew'a kondu; bu bilgisayar ve Mac güncellendi · Özetler ve imzalar doğru, 18 sunucu denetimi geçti; kendi cihazı gizleniyor, kendine bağlantı engelleniyor · Tamamlandı
+
+- **02.01.2027 10:20** · 1.0.22'de bulunan kusurlar: süzgeç/kullanıcı seçimi değişince liste yenilenmiyor (1.0.22 ile geldi), "Çevrimiçi" süzgeci açıkken sonradan açılan cihaz listeye girmiyor (eski) · Kodda düzeltildi, bağlantı kutusuna kendi numarası gelmiyor; 86 test geçti · 1.0.23 yayını onay bekliyor
