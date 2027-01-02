@@ -178,3 +178,5 @@
 - **02.01.2027 10:20** · 1.0.22'de bulunan kusurlar: süzgeç/kullanıcı seçimi değişince liste yenilenmiyor (1.0.22 ile geldi), "Çevrimiçi" süzgeci açıkken sonradan açılan cihaz listeye girmiyor (eski) · Kodda düzeltildi, bağlantı kutusuna kendi numarası gelmiyor; 86 test geçti · 1.0.23 yayını onay bekliyor
 
 - **02.01.2027 11:10** · 1.0.23 derlendi, önce bu bilgisayarda denendi, sonra siteye ve Homebrew'a kondu; Mac güncellendi · "Çevrimiçi" listesi dolu, kendi cihazı yok; özet ve imzalar doğru, 18 sunucu denetimi geçti · Tamamlandı (düğmeye basınca anında yenilenme yalnız testle doğrulandı)
+
+- **02.01.2027 13:16** · Store: 1.0.20 onaylanmış ve yayında; yeni taslak (Submission 8) açıldı, 1.0.23 paketi ve "Yenilikler" metni kondu · Paket doğrulandı, geçici adres kaldırıldı · Kullanıcı gönderdi, Microsoft incelemesinde
