@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import '../../common.dart';
 import '../../models/peer_model.dart';
 import '../../models/platform_model.dart';
@@ -122,6 +123,8 @@ class _PeersViewState extends State<_PeersView>
   var _lastWindowRestoreTime = DateTime.now();
   var _queryCount = 0;
   var _exit = false;
+  // M2YDesk: kullanılan cihaz hiçbir listede gösterilmez.
+  var _myId = '';
   bool _isActive = true;
 
   final _scrollController = ScrollController();
@@ -206,31 +209,35 @@ class _PeersViewState extends State<_PeersView>
       child: Consumer<Peers>(builder: (context, peers, child) {
         if (peers.peers.isEmpty) {
           gFFI.peerTabModel.setCurrentTabCachedPeers([]);
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.sentiment_very_dissatisfied_rounded,
-                  color: Theme.of(context).tabBarTheme.labelColor,
-                  size: 40,
-                ).paddingOnly(bottom: 10),
-                Text(
-                  translate(
-                    _emptyMessages[widget.peers.loadEvent] ?? 'Empty',
-                  ),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Theme.of(context).tabBarTheme.labelColor,
-                  ),
-                ),
-              ],
-            ),
-          );
+          return _buildEmptyView(context);
         } else {
           return _buildPeersView(peers);
         }
       }),
+    );
+  }
+
+  Widget _buildEmptyView(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.sentiment_very_dissatisfied_rounded,
+            color: Theme.of(context).tabBarTheme.labelColor,
+            size: 40,
+          ).paddingOnly(bottom: 10),
+          Text(
+            translate(
+              _emptyMessages[widget.peers.loadEvent] ?? 'Empty',
+            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Theme.of(context).tabBarTheme.labelColor,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -256,6 +263,9 @@ class _PeersViewState extends State<_PeersView>
             var peers = snapshot.data!;
             if (peers.length > 1000) peers = peers.sublist(0, 1000);
             gFFI.peerTabModel.setCurrentTabCachedPeers(peers);
+            if (widget.peers.peers.every((p) => m2yIsOwnId(p.id, _myId))) {
+              return _buildEmptyView(context);
+            }
             final useDesktopTable = isDesktop && !bind.isIncomingOnly();
             buildOnePeer(Peer peer, bool isPortrait) {
               final visibilityChild = VisibilityDetector(
@@ -422,6 +432,8 @@ class _PeersViewState extends State<_PeersView>
 
   Future<List<Peer>>? matchPeers(
       String searchText, String sortedBy, List<Peer> peers) async {
+    _myId = await bind.mainGetMyId();
+    peers = peers.where((peer) => !m2yIsOwnId(peer.id, _myId)).toList();
     if (widget.peerFilter != null) {
       peers = peers.where((peer) => widget.peerFilter!(peer)).toList();
     }

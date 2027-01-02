@@ -232,6 +232,10 @@ class RustDeskMultiWindowManager {
     String? connToken,
     List<String>? dropFiles,
   }) async {
+    // M2YDesk: komut satiri ve baglanti adresi connect() ugramadan buraya gelir.
+    if (await m2yKendineBaglaniyor(remoteId)) {
+      return MultiWindowCallResult(kInvalidWindowId, null);
+    }
     var params = {
       "type": type.index,
       "id": remoteId,

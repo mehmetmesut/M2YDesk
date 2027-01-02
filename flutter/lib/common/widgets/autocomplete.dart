@@ -15,6 +15,7 @@ List<Peer> mergeAutocompletePeers({
   Iterable<Peer> lanPeers = const [],
   Iterable<Peer> recentPeers = const [],
   Iterable<String> restRecentPeerIds = const [],
+  String myId = '',
 }) {
   final combinedPeers = <String, Peer>{};
 
@@ -48,6 +49,7 @@ List<Peer> mergeAutocompletePeers({
     }
   }
 
+  combinedPeers.removeWhere((id, _) => m2yIsOwnId(id, myId));
   return combinedPeers.values.toList(growable: false);
 }
 
@@ -168,14 +170,15 @@ class AllPeersLoader {
     // Because they will pull data in `refreshCurrentUser()` on startup.
 
     final startTime = DateTime.now();
-    _mergeAllPeers();
+    await _mergeAllPeers();
     final diffTime = DateTime.now().difference(startTime).inMilliseconds;
     if (diffTime < 100) {
       await Future.delayed(Duration(milliseconds: diffTime));
     }
   }
 
-  void _mergeAllPeers() {
+  Future<void> _mergeAllPeers() async {
+    final myId = await bind.mainGetMyId();
     if (_isCleared) {
       return;
     }
@@ -185,6 +188,7 @@ class AllPeersLoader {
       lanPeers: gFFI.lanPeersModel.peers,
       recentPeers: gFFI.recentPeersModel.peers,
       restRecentPeerIds: gFFI.recentPeersModel.restPeerIds,
+      myId: myId,
     );
     _applyLastOnlineState(peers);
     _scheduleSetState(() {

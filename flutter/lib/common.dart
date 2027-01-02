@@ -2635,6 +2635,13 @@ connectMainDesktop(String id,
   }
 }
 
+/// M2YDesk: cihaz kendisine bağlanamaz; denenirse kullanıcıya söylenir.
+Future<bool> m2yKendineBaglaniyor(String id) async {
+  if (!m2yIsOwnId(id, await bind.mainGetMyId())) return false;
+  showToast('Bu, kullandığınız cihazın numarası. Cihaz kendisine bağlanamaz.');
+  return true;
+}
+
 /// Connect to a peer with [id].
 /// If [isFileTransfer], starts a session only for file transfer.
 /// If [isViewCamera], starts a session only for view camera.
@@ -2654,6 +2661,7 @@ connect(BuildContext context, String id,
   if (id == '') return;
   // M2YDesk: zorunlu güncelleme bekleyen sürümden giden bağlantı açılmaz (kart, geçmiş, bağlantı).
   if (M2yZorunluGuncelleme.instance.required.value) return;
+  if (await m2yKendineBaglaniyor(id)) return;
   if (!isDesktop || desktopType == DesktopType.main) {
     try {
       if (Get.isRegistered<IDTextEditingController>()) {

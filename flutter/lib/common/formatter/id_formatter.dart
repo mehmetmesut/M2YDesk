@@ -58,3 +58,10 @@ String formatID(String id) {
 String trimID(String id) {
   return id.replaceAll(' ', '');
 }
+
+/// M2YDesk: [id] bu cihazin kendisi mi? Aktarma eki ("/r") yok sayilir.
+bool m2yIsOwnId(String id, String myId) {
+  final own = trimID(myId);
+  return own.isNotEmpty &&
+      trimID(id).replaceFirst(RegExp(r'[\\/]r$'), '') == own;
+}
