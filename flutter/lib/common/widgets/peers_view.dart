@@ -382,6 +382,16 @@ class _PeersViewState extends State<_PeersView>
     return body;
   }
 
+  /// M2YDesk: "Çevrimiçi" süzgeci açıkken çevrim dışı cihazın kartı yoktur; yalnız görünen kartlar
+  /// sorulsaydı sonradan açılan cihaz listeye hiç giremezdi. Bu yüzden bütün liste sorulur.
+  Set<String> get _sorulacaklar => m2yYalnizCevrimici.value == 'Y'
+      ? widget.peers.peers
+          .take(1000)
+          .map((p) => p.id)
+          .where((id) => !m2yIsOwnId(id, _myId))
+          .toSet()
+      : _curPeers;
+
   var _queryInterval = const Duration(seconds: 20);
 
   void _startCheckOnlines() {
@@ -392,7 +402,8 @@ class _PeersViewState extends State<_PeersView>
       }
       while (!_exit) {
         final now = DateTime.now();
-        if (!setEquals(_curPeers, _lastQueryPeers)) {
+        final sorulacaklar = _sorulacaklar;
+        if (!setEquals(sorulacaklar, _lastQueryPeers)) {
           if (now.difference(_lastChangeTime) > const Duration(seconds: 1)) {
             _queryOnlines(false);
           }
@@ -404,8 +415,8 @@ class _PeersViewState extends State<_PeersView>
           final skipIfNotActive = skipIfIsWeb || skipIfMobile || !_isActive;
           if (!skipIfNotActive && (_queryCount < _maxQueryCount || !p)) {
             if (now.difference(_lastQueryTime) >= _queryInterval) {
-              if (_curPeers.isNotEmpty) {
-                bind.queryOnlines(ids: _curPeers.toList(growable: false));
+              if (sorulacaklar.isNotEmpty) {
+                bind.queryOnlines(ids: sorulacaklar.toList(growable: false));
                 _lastQueryTime = DateTime.now();
                 _queryCount += 1;
               }
@@ -418,11 +429,12 @@ class _PeersViewState extends State<_PeersView>
   }
 
   _queryOnlines(bool isLoadEvent) {
-    if (_curPeers.isNotEmpty) {
-      bind.queryOnlines(ids: _curPeers.toList(growable: false));
+    final sorulacaklar = _sorulacaklar;
+    if (sorulacaklar.isNotEmpty) {
+      bind.queryOnlines(ids: sorulacaklar.toList(growable: false));
       _queryCount = 0;
     }
-    _lastQueryPeers = {..._curPeers};
+    _lastQueryPeers = {...sorulacaklar};
     if (isLoadEvent) {
       _lastChangeTime = DateTime.now();
     } else {
@@ -432,8 +444,6 @@ class _PeersViewState extends State<_PeersView>
 
   Future<List<Peer>>? matchPeers(
       String searchText, String sortedBy, List<Peer> peers) async {
-    _myId = await bind.mainGetMyId();
-    peers = peers.where((peer) => !m2yIsOwnId(peer.id, _myId)).toList();
     if (widget.peerFilter != null) {
       peers = peers.where((peer) => widget.peerFilter!(peer)).toList();
     }
@@ -468,6 +478,10 @@ class _PeersViewState extends State<_PeersView>
           break;
       }
     }
+
+    // Süzgeçlerden sonra: ilk await'ten önce okunmayan süzgeci Obx izlemez, liste yenilenmez.
+    _myId = await bind.mainGetMyId();
+    peers = peers.where((peer) => !m2yIsOwnId(peer.id, _myId)).toList();
 
     searchText = searchText.trim();
     if (searchText.isEmpty) {

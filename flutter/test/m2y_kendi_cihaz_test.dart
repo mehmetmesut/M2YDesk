@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
+import 'package:flutter_hbb/common/hbbs/hbbs.dart';
 import 'package:flutter_hbb/common/widgets/autocomplete.dart';
 import 'package:flutter_hbb/common/widgets/peers_view.dart';
 import 'package:flutter_hbb/main.dart' show kBootArgs;
@@ -18,6 +19,16 @@ import 'sahte_kopru.g.dart';
 
 const _benim = '123456789';
 const _baska = '987654321';
+
+class _Kopru extends SahteKopru {
+  final sorulan = <String>{};
+
+  @override
+  Future<void> queryOnlines({required List<String> ids, dynamic hint}) async =>
+      sorulan.addAll(ids);
+}
+
+final _kopru = _Kopru();
 
 Future<void> _listeyiGoster(WidgetTester tester, List<String> idler) async {
   await tester.pumpWidget(ChangeNotifierProvider.value(
@@ -62,7 +73,7 @@ void main() {
       'mainHandleRelayId': (Map<Symbol, dynamic> b) => b[#id] as String,
       'translate': (Map<Symbol, dynamic> b) => b[#name] as String,
     });
-    platformFFI.ffiBind = SahteKopru();
+    platformFFI.ffiBind = _kopru;
     for (final kanal in ['window_manager', 'mChannel']) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(MethodChannel(kanal), (_) async => null);
@@ -97,6 +108,80 @@ void main() {
     expect(find.textContaining('pc-$_baska'), findsWidgets);
     expect(find.textContaining('pc-$_benim'), findsNothing);
     expect(gFFI.peerTabModel.currentTabCachedPeers.map((p) => p.id), [_baska]);
+    await _kapat(tester);
+  });
+
+  testWidgets('çevrimiçi süzgeci açıkken sonradan açılan cihaz listeye girer',
+      (tester) async {
+    m2yYalnizCevrimici.value = 'Y';
+    addTearDown(() => m2yYalnizCevrimici.value = '');
+    _kopru.sorulan.clear();
+    await _listeyiGoster(tester, [_benim, _baska]);
+    expect(find.textContaining('pc-$_baska'), findsNothing);
+    expect(_kopru.sorulan, {_baska});
+    await platformFFI.tryHandle({
+      'name': 'callback_query_onlines',
+      'onlines': _baska,
+      'offlines': '',
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('pc-$_baska'), findsWidgets);
+    await _kapat(tester);
+  });
+
+  // Süzgeçler matchPeers içinde ilk await'ten önce okunmazsa Obx onları izlemez.
+  testWidgets('süzgeç değişince liste hemen yenilenir', (tester) async {
+    Future<void> bekle() async {
+      for (var k = 0; k < 3; k++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    addTearDown(() => m2yYalnizCevrimici.value = '');
+    await _listeyiGoster(tester, [_benim, '777888999']);
+    m2yYalnizCevrimici.value = 'Y';
+    await bekle();
+    expect(find.textContaining('pc-777888999'), findsNothing);
+    m2yYalnizCevrimici.value = '';
+    await bekle();
+    expect(find.textContaining('pc-777888999'), findsWidgets);
+    await _kapat(tester);
+  });
+
+  testWidgets('grupta kullanıcı seçilince liste hemen daralır', (tester) async {
+    final grup = gFFI.groupModel;
+    addTearDown(() {
+      grup.selectedAccessibleItemName.value = '';
+      grup.peers.clear();
+    });
+    grup.peers.value = [
+      for (final (id, kim) in [(_benim, 'ali'), (_baska, 'ali'), ('555', 'ece')])
+        PeerPayload.toPeer(PeerPayload.fromJson({
+          'id': id,
+          'user_name': kim,
+          'info': {'device_name': 'pc-$id'},
+        })),
+    ];
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: gFFI.peerTabModel,
+      child: MaterialApp(
+        theme: MyTheme.lightTheme,
+        home: Scaffold(body: MyGroupPeerView()),
+      ),
+    ));
+    await platformFFI.tryHandle({'name': LoadEvent.group});
+    for (var k = 0; k < 4; k++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    Iterable<String> gorunen() =>
+        gFFI.peerTabModel.currentTabCachedPeers.map((p) => p.id);
+    expect(gorunen(), unorderedEquals([_baska, '555']));
+    grup.selectedAccessibleItemName.value = 'ece';
+    for (var k = 0; k < 3; k++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(gorunen(), ['555']);
     await _kapat(tester);
   });
 

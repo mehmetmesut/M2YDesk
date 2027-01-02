@@ -235,7 +235,8 @@ class _ConnectionPageState extends State<ConnectionPage>
     if (_idController.text.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         final lastRemoteId = await bind.mainGetLastRemoteId();
-        if (lastRemoteId != _idController.id) {
+        if (lastRemoteId != _idController.id &&
+            !m2yIsOwnId(lastRemoteId, await bind.mainGetMyId())) {
           setState(() {
             _idController.id = lastRemoteId;
           });
