@@ -176,3 +176,5 @@
 - **02.01.2027 10:20** · 1.0.22 derlendi, siteye ve Homebrew'a kondu; bu bilgisayar ve Mac güncellendi · Özetler ve imzalar doğru, 18 sunucu denetimi geçti; kendi cihazı gizleniyor, kendine bağlantı engelleniyor · Tamamlandı
 
 - **02.01.2027 10:20** · 1.0.22'de bulunan kusurlar: süzgeç/kullanıcı seçimi değişince liste yenilenmiyor (1.0.22 ile geldi), "Çevrimiçi" süzgeci açıkken sonradan açılan cihaz listeye girmiyor (eski) · Kodda düzeltildi, bağlantı kutusuna kendi numarası gelmiyor; 86 test geçti · 1.0.23 yayını onay bekliyor
+
+- **02.01.2027 11:10** · 1.0.23 derlendi, önce bu bilgisayarda denendi, sonra siteye ve Homebrew'a kondu; Mac güncellendi · "Çevrimiçi" listesi dolu, kendi cihazı yok; özet ve imzalar doğru, 18 sunucu denetimi geçti · Tamamlandı (düğmeye basınca anında yenilenme yalnız testle doğrulandı)
